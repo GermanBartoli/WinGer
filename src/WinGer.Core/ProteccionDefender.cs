@@ -75,7 +75,7 @@ public static class ProteccionDefender
     public static async Task<EstadoDefender> ConsultarAsync(CancellationToken cancelacion)
     {
         var resultado = await new EjecutorProcesos().EjecutarAsync(PowerShell,
-            ["-NoProfile", "-NonInteractive", "-EncodedCommand", Codificar(Consulta)], cancelacion, tiempoEspera: TimeSpan.FromSeconds(45));
+            ["-NoProfile", "-NonInteractive", "-EncodedCommand", Codificar(HerramientasWindows.ModulosSistema + Consulta)], cancelacion, tiempoEspera: TimeSpan.FromSeconds(45));
         if (resultado.Codigo != 0) throw new InvalidOperationException("No se pudo consultar Microsoft Defender. Puede estar deshabilitado, administrado por tu organización o no disponible. " + resultado.Salida.Trim());
         return Interpretar(resultado.Salida);
     }
@@ -96,7 +96,7 @@ public static class ProteccionDefender
         };
         var inicio = new ProcessStartInfo(PowerShell) { UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden };
         inicio.ArgumentList.Add("-NoProfile"); inicio.ArgumentList.Add("-NonInteractive"); inicio.ArgumentList.Add("-EncodedCommand");
-        inicio.ArgumentList.Add(Codificar("$ErrorActionPreference='Stop'; $ProgressPreference='SilentlyContinue'; try { " + comando + "; exit 0 } catch { exit 1 }"));
+        inicio.ArgumentList.Add(Codificar(HerramientasWindows.ModulosSistema + "$ErrorActionPreference='Stop'; $ProgressPreference='SilentlyContinue'; try { " + comando + "; exit 0 } catch { exit 1 }"));
         return inicio;
     }
     private static string Codificar(string script) => Convert.ToBase64String(Encoding.Unicode.GetBytes(script));

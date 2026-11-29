@@ -14,6 +14,12 @@ public sealed class EjecutorProcesos
         CancellationToken cancelacion, string? clave = null, IReadOnlyDictionary<string, string>? entorno = null,
         string? entrada = null, IProgress<string>? progreso = null, TimeSpan? tiempoEspera = null)
     {
+        programa = programa switch
+        {
+            "winget.exe" => await HerramientasWindows.WinGetAsync(cancelacion),
+            "vt.exe" => HerramientasWindows.VirusTotal(),
+            _ => programa
+        };
         var inicio = new ProcessStartInfo(programa)
         {
             UseShellExecute = false, CreateNoWindow = true,
@@ -29,7 +35,7 @@ public sealed class EjecutorProcesos
         using var proceso = new Process { StartInfo = inicio };
         try { proceso.Start(); }
         catch (System.ComponentModel.Win32Exception)
-        { throw new InvalidOperationException($"No se pudo iniciar {programa}. Comprobá que esté instalado y disponible en PATH."); }
+        { throw new InvalidOperationException($"No se pudo iniciar {programa}. Comprobá que esté instalado."); }
         using var limite = CancellationTokenSource.CreateLinkedTokenSource(cancelacion);
         limite.CancelAfter(tiempoEspera ?? TimeSpan.FromMinutes(5));
         var acumulada = new System.Text.StringBuilder();

@@ -179,6 +179,13 @@ Verificar(ServicioVirusTotal.InterpretarCli("[" + planoCli + "]", hash).SinDetec
 await Rechazar(() => { ServicioVirusTotal.InterpretarCli(planoCli, new string('a', 64)); return Task.CompletedTask; }, "formato plano con hash distinto bloqueado");
 await Rechazar(() => { ServicioVirusTotal.InterpretarCli(planoCli.Replace("\"_id\"", "\"otro\""), hash); return Task.CompletedTask; }, "formato plano sin identidad bloqueado");
 await Rechazar(() => { ServicioVirusTotal.InterpretarCli(planoCli.Replace("\"sha256\":\"" + hash, "\"sha256\":\"" + new string('a', 64)), hash); return Task.CompletedTask; }, "identidades contradictorias bloqueadas");
+if (args.Contains("--integracion-herramientas"))
+{
+    var winGet = await ejecutor.EjecutarAsync("winget.exe", ["--version"], default);
+    Verificar(winGet.Codigo == 0 && winGet.Salida.StartsWith("v"), "WinGet se ejecuta desde el paquete firmado de Microsoft");
+    var vt = await ejecutor.EjecutarAsync("vt.exe", ["version"], default);
+    Verificar(vt.Codigo == 0 && vt.Salida.Contains("vt-cli"), "vt-cli comunica su versión sin usar PATH ni credenciales");
+}
 if (args.Contains("--integracion-winget"))
 {
     var real = await ejecutor.EjecutarAsync("winget.exe", ["list", "--upgrade-available", "--source", "winget", "--disable-interactivity"], default);

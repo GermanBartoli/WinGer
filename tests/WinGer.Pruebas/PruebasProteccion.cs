@@ -21,6 +21,8 @@ internal static class PruebasProteccion
         var parcial = ProteccionDefender.Interpretar("{\"Antivirus\":true,\"ErrorAmenazas\":\"Acceso denegado\"}");
         verificar(parcial.ErrorAmenazas is not null && parcial.TiempoReal is null, "Consulta parcial conserva errores y estados desconocidos");
         string Script(AccionDefender accion, string? carpeta = null) => Encoding.Unicode.GetString(Convert.FromBase64String(ProteccionDefender.CrearInicio(accion, carpeta).ArgumentList.Last()));
+        verificar(Script(AccionDefender.Rapido).StartsWith("$env:PSModulePath=[IO.Path]::Combine($PSHOME,'Modules');", StringComparison.Ordinal),
+            "Defender restringe los módulos a la instalación del sistema antes de ejecutar cmdlets");
         verificar(Script(AccionDefender.Rapido).Contains("QuickScan") && Script(AccionDefender.Completo).Contains("FullScan"), "Análisis rápido y completo usan comandos diferentes");
         verificar(Script(AccionDefender.ActualizarFirmas).Contains("Update-MpSignature"), "Actualización usa las definiciones de Defender");
         var sinConexion = Script(AccionDefender.SinConexion);

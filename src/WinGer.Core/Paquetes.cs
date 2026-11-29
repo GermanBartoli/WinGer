@@ -264,7 +264,7 @@ public sealed class ServicioPaquetes(EjecutorProcesos procesos, ServicioVirusTot
         if (consulta.Codigo != 0 || instalados.Length != 1 || instalados[0].Instalada != paquete.Instalada)
             throw new InvalidOperationException("La versión instalada cambió o no se pudo identificar. Volvé a buscar actualizaciones antes de desinstalar.");
         token.ThrowIfCancellationRequested();
-        var inicio = new ProcessStartInfo("winget.exe")
+        var inicio = new ProcessStartInfo(await HerramientasWindows.WinGetAsync(token))
         { UseShellExecute = true, Verb = descarga.Ambito == "machine" ? "runas" : "open" };
         foreach (var argumento in new[] { "uninstall", "--id", paquete.Id, "--exact", "--version", paquete.Instalada,
             "--source", "winget", "--accept-source-agreements", "--disable-interactivity" }) inicio.ArgumentList.Add(argumento);
