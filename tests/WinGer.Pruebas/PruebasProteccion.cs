@@ -36,8 +36,17 @@ internal static class PruebasProteccion
             verificar(ProteccionDefender.Vigencia(accion, ahora.AddDays(-rojo), ahora).Nivel == "rojo", "Rojo desde el umbral exacto: " + accion);
             verificar(ProteccionDefender.Vigencia(accion, null, ahora).Nivel == "gris" && ProteccionDefender.Vigencia(accion, ahora.AddDays(1), ahora).Nivel == "gris", "Sin fecha o fecha futura no aparece verde: " + accion);
         }
-        var ruta = @"C:\prueba'; Write-Output 'no ejecutable";
-        verificar(Script(AccionDefender.Carpeta, ruta).Contains("-ScanPath 'C:\\prueba''; Write-Output ''no ejecutable'"), "Carpeta con comillas permanece como argumento literal");
+        foreach (var ruta in new[] { @"C:\Mis documentos", @"C:\Fotos de O'Brien y d’Arcy\álbum [1] & familia", @"\\servidor\recurso\Mi carpeta" })
+        {
+            var script = Script(AccionDefender.Carpeta, ruta);
+            // Sustituye únicamente el cmdlet. El intérprete real recibe el mismo script, sin elevación ni análisis.
+            const string capturar = "function Start-MpScan($ScanType, $ScanPath) { [Console]::Write([Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($ScanPath))) }; ";
+            var prueba = Convert.ToBase64String(Encoding.Unicode.GetBytes(capturar + script));
+            var resultado = await new EjecutorProcesos().EjecutarAsync(ProteccionDefender.PowerShell,
+                ["-NoProfile", "-NonInteractive", "-EncodedCommand", prueba], default);
+            verificar(!script.Contains(ruta) && resultado.Codigo == 0 && resultado.Salida.Trim() == Convert.ToBase64String(Encoding.Unicode.GetBytes(ruta)),
+                "Defender recibe la ruta seleccionada sin interpretarla como código: " + ruta);
+        }
         foreach (var accion in Enum.GetValues<AccionDefender>())
         {
             var inicio = ProteccionDefender.CrearInicio(accion, @"C:\Prueba");

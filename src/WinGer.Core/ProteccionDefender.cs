@@ -87,7 +87,8 @@ public static class ProteccionDefender
             AccionDefender.Rapido => "Start-MpScan -ScanType QuickScan",
             AccionDefender.Completo => "Start-MpScan -ScanType FullScan",
             AccionDefender.Carpeta when !string.IsNullOrWhiteSpace(carpeta) && Path.IsPathFullyQualified(carpeta) =>
-                "Start-MpScan -ScanType CustomScan -ScanPath '" + carpeta.Replace("'", "''") + "'",
+                // Solo el alfabeto Base64 entra en el script; Defender recibe la ruta decodificada como un único valor.
+                $"Start-MpScan -ScanType CustomScan -ScanPath ([Text.Encoding]::Unicode.GetString([Convert]::FromBase64String('{Codificar(carpeta)}')))",
             AccionDefender.ActualizarFirmas => "Update-MpSignature",
             // No se suspende BitLocker automáticamente. Si no se puede consultar, se bloquea el reinicio.
             AccionDefender.SinConexion => "try { $unidad=Get-BitLockerVolume -MountPoint $env:SystemDrive -ErrorAction Stop; if ($null -eq $unidad -or $unidad.ProtectionStatus -ne 'Off') { exit 2 } } catch { exit 2 }; Start-MpWDOScan",
