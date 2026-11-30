@@ -6,6 +6,7 @@ public sealed class CacheSesion
     public List<Paquete> Paquetes { get; set; } = [];
     public bool OrdenarPorDetecciones { get; set; } = true;
     public bool SoloSeleccionados { get; set; }
+    public List<string> AplicacionesParaCerrar { get; set; } = ["chrome", "ChatGPT"];
     public string Filtro { get; set; } = "";
     public string Hash { get; set; } = "";
     public string SalidaVirus { get; set; } = "";

@@ -104,6 +104,7 @@ public sealed partial class MainWindow : Window
         {
             case "explorar": MostrarExplorar(); break;
             case "graficos": MostrarGraficos(); break;
+            case "optimizador": MostrarOptimizador(); break;
             case "limpieza": MostrarLimpieza(); break;
             case "reparar": MostrarReparar(pestana); break;
             case "proteccion": MostrarProteccion(); break;
