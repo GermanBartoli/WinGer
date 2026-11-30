@@ -2,6 +2,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Animation;
+using System.ServiceProcess;
 using WinGer.Core;
 
 namespace WinGer;
@@ -9,14 +10,22 @@ namespace WinGer;
 public sealed partial class MainWindow
 {
     private HashSet<string> aplicacionesParaCerrar = new(StringComparer.OrdinalIgnoreCase);
+    private HashSet<string> serviciosParaPausar = [];
     private string ultimoCierre = "";
 
     private void MostrarOptimizador()
     {
-        Encabezado("Optimizador", "Elegí qué aplicaciones cerrar antes de jugar. Guardá tu trabajo: el botón finaliza los procesos seleccionados.");
+        Encabezado("Optimizador", "Guardá tu trabajo antes de jugar. WinGer cierra las aplicaciones marcadas y detiene los servicios elegidos hasta que los restaures o Windows vuelva a iniciarlos.");
         var inventario = Optimizador.Detectar();
         var grupos = inventario.Where(p => p.Seleccionable).GroupBy(p => p.Nombre, StringComparer.OrdinalIgnoreCase)
             .OrderBy(g => g.Key, StringComparer.OrdinalIgnoreCase).ToArray();
+        var servicios = ServiciosJuego.Catalogo.Select(s => (Servicio: s, Estado: ServiciosJuego.Estado(s.Nombre)))
+            .Where(s => s.Estado.HasValue).ToArray();
+        var pendientes = almacen.LeerServiciosPausados();
+        var paraRestaurar = ServiciosJuego.Catalogo.Where(s => pendientes.Contains(s.Nombre)).ToArray();
+        string[] ServiciosElegidos() => servicios.Where(s => s.Estado == ServiceControllerStatus.Running &&
+            serviciosParaPausar.Contains(s.Servicio.Nombre)).Select(s => s.Servicio.Nombre).ToArray();
+
         var acciones = Fila();
         var opciones = new StackPanel();
         var resumen = Texto("");
@@ -34,8 +43,10 @@ public sealed partial class MainWindow
         var pista = new Grid { Height = 64 };
         pista.Children.Add(cohete);
         var informe = Texto(ultimoCierre);
-        var cerrar = Boton("Cerrar selección", () => Ejecutar("Cierre de aplicaciones", async token =>
+        var cerrar = Boton("Activar optimizador", () => Ejecutar("Optimizador", async token =>
         {
+            var salirAlTerminar = configuracion.CerrarWinGerAlOptimizar;
+            var serviciosElegidos = ServiciosElegidos();
             var objetivos = grupos.Where(g => aplicacionesParaCerrar.Contains(g.Key)).SelectMany(g => g).ToArray();
             foreach (var control in acciones.Children.Concat(opciones.Children).OfType<Control>())
                 control.IsEnabled = false;
@@ -51,6 +62,12 @@ public sealed partial class MainWindow
                     var estados = await Task.WhenAll(grupo.Select(p => Task.Run(() => Optimizador.Cerrar(p, token), token)));
                     resultadosCierre.Add("→ " + grupo.Key + " · " + string.Join(", ", estados.GroupBy(e => e).Select(g => $"{g.Count()} {g.Key}")));
                 }
+                foreach (var nombre in serviciosElegidos)
+                {
+                    token.ThrowIfCancellationRequested();
+                    informe.Text = "Deteniendo " + nombre + "…";
+                    resultadosCierre.Add($"→ {nombre} · {await ServiciosJuego.Cambiar(nombre, false, almacen)}");
+                }
                 await primerVuelo;
             }
             finally
@@ -60,19 +77,48 @@ public sealed partial class MainWindow
                 if ((Navegacion.SelectedItem as NavigationViewItem)?.Tag?.ToString() == "optimizador")
                     MostrarOptimizador();
             }
+            token.ThrowIfCancellationRequested();
+            if (salirAlTerminar)
+            {
+                almacen.Registrar("Detalle del optimizador", ultimoCierre);
+                DispatcherQueue.TryEnqueue(Salir);
+            }
         }));
         cerrar.Style = (Style)Application.Current.Resources["AccentButtonStyle"];
         void ActualizarResumen()
         {
             var elegidos = grupos.Where(g => aplicacionesParaCerrar.Contains(g.Key)).ToArray();
-            cerrar.IsEnabled = elegidos.Length > 0;
-            resumen.Text = elegidos.Length == 0 ? "Sin aplicaciones seleccionadas." :
-                string.Join(Environment.NewLine, elegidos.Select(g => $"→ {g.Key} ({g.Count()})"));
+            var lineas = elegidos.Select(g => $"→ Cerrar {g.Key} ({g.Count()})")
+                .Concat(ServiciosElegidos().Select(n => $"→ Detener {n}")).ToArray();
+            cerrar.IsEnabled = lineas.Length > 0;
+            resumen.Text = lineas.Length == 0 ? "Sin selección." : string.Join(Environment.NewLine, lineas);
         }
         acciones.Children.Add(cerrar);
         acciones.Children.Add(Boton("Actualizar lista", () => { MostrarOptimizador(); return Task.CompletedTask; }));
+        if (paraRestaurar.Length > 0)
+            acciones.Children.Add(Boton("Restaurar servicios", () => Ejecutar("Restaurar servicios", async token =>
+            {
+                var resultados = new List<string>();
+                try
+                {
+                    foreach (var servicio in paraRestaurar)
+                    {
+                        token.ThrowIfCancellationRequested();
+                        resultados.Add($"→ {servicio.Nombre} · {await ServiciosJuego.Cambiar(servicio.Nombre, true, almacen)}");
+                    }
+                }
+                finally
+                {
+                    ultimoCierre = string.Join(Environment.NewLine, resultados);
+                    if ((Navegacion.SelectedItem as NavigationViewItem)?.Tag?.ToString() == "optimizador")
+                        MostrarOptimizador();
+                }
+            })));
         acciones.Children.Add(pista);
         Contenido.Children.Add(acciones);
+        var salida = new CheckBox { Content = "Cerrar WinGer al terminar", IsChecked = configuracion.CerrarWinGerAlOptimizar };
+        salida.Click += (_, _) => GuardarAjuste(() => configuracion.CerrarWinGerAlOptimizar = salida.IsChecked == true);
+        opciones.Children.Add(salida);
         foreach (var grupo in grupos)
         {
             var casilla = new CheckBox { Content = $"{grupo.Key} ({grupo.Count()})", IsChecked = aplicacionesParaCerrar.Contains(grupo.Key) };
@@ -86,8 +132,24 @@ public sealed partial class MainWindow
             opciones.Children.Add(casilla);
         }
         if (grupos.Length == 0) opciones.Children.Add(Texto("No hay aplicaciones compatibles abiertas en tu sesión."));
+        opciones.Children.Add(Texto("Servicios opcionales · Windows puede pedir permiso de administrador"));
+        foreach (var (servicio, estado) in servicios)
+        {
+            var activo = estado == ServiceControllerStatus.Running;
+            var etiqueta = activo ? "activo" : estado == ServiceControllerStatus.Stopped ? "detenido" : "en transición o pausado";
+            var casilla = new CheckBox { Content = $"{servicio.Funcion} ({servicio.Nombre}, {etiqueta})",
+                IsChecked = activo && serviciosParaPausar.Contains(servicio.Nombre), IsEnabled = activo };
+            casilla.Click += (_, _) =>
+            {
+                if (casilla.IsChecked == true) serviciosParaPausar.Add(servicio.Nombre);
+                else serviciosParaPausar.Remove(servicio.Nombre);
+                GuardarCache();
+                ActualizarResumen();
+            };
+            opciones.Children.Add(casilla);
+        }
         Contenido.Children.Add(opciones);
-        Contenido.Children.Add(Texto("Se van a cerrar"));
+        Contenido.Children.Add(Texto("Selección para jugar"));
         ActualizarResumen();
         Contenido.Children.Add(resumen);
         Contenido.Children.Add(informe);

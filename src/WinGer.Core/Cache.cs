@@ -7,6 +7,7 @@ public sealed class CacheSesion
     public bool OrdenarPorDetecciones { get; set; } = true;
     public bool SoloSeleccionados { get; set; }
     public List<string> AplicacionesParaCerrar { get; set; } = ["chrome", "ChatGPT"];
+    public List<string> ServiciosParaPausar { get; set; } = [];
     public string Filtro { get; set; } = "";
     public string Hash { get; set; } = "";
     public string SalidaVirus { get; set; } = "";
@@ -18,6 +19,8 @@ public sealed partial class AlmacenLocal
 {
     public Dictionary<string, InformeGuardado> LeerInformesVtai() => Leer<Dictionary<string, InformeGuardado>>("cache-vtai.json") ?? [];
     public void GuardarInformesVtai(Dictionary<string, InformeGuardado> informes) => Escribir("cache-vtai.json", informes);
+    public HashSet<string> LeerServiciosPausados() => Leer<HashSet<string>>("servicios-pausados.json") ?? [];
+    public void GuardarServiciosPausados(HashSet<string> servicios) => Escribir("servicios-pausados.json", servicios);
     public CacheSesion LeerCache() => Leer<CacheSesion>("cache-sesion.json") ?? new();
     public void GuardarCache(CacheSesion sesion) => Escribir("cache-sesion.json", sesion);
     public Dictionary<string, InformeGuardado> LeerInformes() => Leer<Dictionary<string, InformeGuardado>>("cache-informes.json") ?? [];

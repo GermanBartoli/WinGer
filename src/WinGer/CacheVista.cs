@@ -9,6 +9,7 @@ public sealed partial class MainWindow
     private void RestaurarCache()
     {
         var cache = almacen.LeerCache();
+        serviciosParaPausar = new(cache.ServiciosParaPausar ?? []);
         aplicacionesParaCerrar = new(cache.AplicacionesParaCerrar ?? [], StringComparer.OrdinalIgnoreCase);
         ultimaBusqueda = cache.UltimaBusqueda; filtroPaquetes = cache.Filtro; ordenarPorDetecciones = cache.OrdenarPorDetecciones; soloSeleccionados = cache.SoloSeleccionados;
         hashActual = cache.Hash;
@@ -49,7 +50,7 @@ public sealed partial class MainWindow
     }
     private void GuardarCache()
     {
-        try { almacen.GuardarCache(new CacheSesion { AplicacionesParaCerrar = [.. aplicacionesParaCerrar], UltimaBusqueda = ultimaBusqueda, Paquetes = paquetes,
+        try { almacen.GuardarCache(new CacheSesion { ServiciosParaPausar = [.. serviciosParaPausar], AplicacionesParaCerrar = [.. aplicacionesParaCerrar], UltimaBusqueda = ultimaBusqueda, Paquetes = paquetes,
             OrdenarPorDetecciones = ordenarPorDetecciones, SoloSeleccionados = soloSeleccionados, Filtro = filtroPaquetes, Hash = hashActual, SalidaVirus = salidaVirus }); }
         catch (Exception error) { Modelo.Estado = "No se pudo guardar la caché: " + error.Message; }
     }
@@ -85,6 +86,7 @@ public sealed partial class MainWindow
         {
             if (Modelo.Ocupado) { Modelo.Estado = "Esperá a que termine la operación antes de borrar la caché."; return Task.CompletedTask; }
             almacen.BorrarCache(); virus.BorrarCache(); vtai?.BorrarCache();
+            serviciosParaPausar.Clear();
             aplicacionesParaCerrar = new(["chrome", "ChatGPT"], StringComparer.OrdinalIgnoreCase);
             paquetes.Clear(); ordenarPorDetecciones = true; soloSeleccionados = false; filtroPaquetes = ""; hashActual = ""; salidaVirus = ""; ultimaBusqueda = null;
             ActualizarContador();

@@ -12,15 +12,19 @@ static class PruebasCache
         try
         {
             var almacen = new AlmacenLocal(carpeta);
+            verificar(!almacen.LeerConfiguracion().CerrarWinGerAlOptimizar, "WinGer queda abierto de forma predeterminada");
             var fecha = DateTimeOffset.UtcNow;
-            almacen.Guardar(new Configuracion { Tema = "Claro" }); almacen.Registrar("Prueba", "Guardada");
-            almacen.GuardarCache(new CacheSesion { UltimaBusqueda = fecha, Filtro = "editor", AplicacionesParaCerrar = ["Discord"], OrdenarPorDetecciones = false, SoloSeleccionados = true, Hash = hash, SalidaVirus = "informe",
+            almacen.Guardar(new Configuracion { Tema = "Claro", CerrarWinGerAlOptimizar = true }); almacen.Registrar("Prueba", "Guardada");
+            almacen.GuardarCache(new CacheSesion { UltimaBusqueda = fecha, Filtro = "editor", AplicacionesParaCerrar = ["Discord"], ServiciosParaPausar = ["Spooler"], OrdenarPorDetecciones = false, SoloSeleccionados = true, Hash = hash, SalidaVirus = "informe",
                 Paquetes = [new Paquete { Id = "Editor.Prueba", Nombre = "Editor", Instalada = "1", Disponible = "2", Seleccionado = true,
                     HashPublicado = hash, Estado = "VTAI · 1 detección", Nivel = "rojo", Detalle = "Detalle persistido", Descarga = new("archivo.exe", hash, "exe", "user", true, "Valid", null, fecha) }] });
+            verificar(new AlmacenLocal(carpeta).LeerConfiguracion().CerrarWinGerAlOptimizar, "el optimizador recuerda si debe salir de WinGer");
             var restaurada = new AlmacenLocal(carpeta).LeerCache();
             verificar(restaurada.UltimaBusqueda == fecha && restaurada.Filtro == "editor" && !restaurada.OrdenarPorDetecciones && restaurada.SoloSeleccionados && restaurada.Hash == hash && restaurada.SalidaVirus == "informe", "sesión completa restaurada desde otra instancia");
             verificar(restaurada.Paquetes.Single() is { Seleccionado: true, Disponible: "2", Estado: "VTAI · 1 detección", Nivel: "rojo", Detalle: "Detalle persistido", Descarga: null }, "paquetes y selección persisten sin autorización de instalación");
             verificar(restaurada.AplicacionesParaCerrar.SequenceEqual(["Discord"]), "el optimizador recupera la selección personalizada");
+            verificar(restaurada.ServiciosParaPausar.SequenceEqual(["Spooler"]), "el optimizador recuerda los servicios seleccionados");
+            almacen.GuardarServiciosPausados(["StiSvc"]);
             var paquete = restaurada.Paquetes.Single();
             var informeFuente = new InformeVirusTotal(hash, 0, 0, 60, 0, fecha, "{}");
             paquete.RegistrarConsulta("API", hash, informeFuente);
@@ -52,6 +56,8 @@ static class PruebasCache
             await new ServicioVirusTotalAi(cliente, almacen).ConsultarAsync(hash, "vtai_prueba", default);
             verificar(simulador.Llamadas == 2, "VTAI renueva informe vencido");
             almacen.BorrarCache();
+            verificar(new AlmacenLocal(carpeta).LeerServiciosPausados().SetEquals(["StiSvc"]) && almacen.LeerCache().ServiciosParaPausar.Count == 0,
+                "borrar la selección conserva la restauración de servicios pendiente");
             verificar(almacen.LeerCache().Paquetes.Count == 0 && almacen.LeerInformesVtai().Count == 0 && almacen.LeerInformes().Count == 0, "borrado completo de cachés");
             verificar(almacen.LeerConfiguracion().Tema == "Claro" && almacen.LeerHistorial().Count == 1, "borrar caché conserva ajustes e historial");
             File.WriteAllText(Path.Combine(carpeta, "cache-sesion.json"), "{roto");
