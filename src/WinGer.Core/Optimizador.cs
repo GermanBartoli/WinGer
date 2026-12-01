@@ -12,7 +12,8 @@ public static class Optimizador
         "chrome", "ChatGPT", "Teams", "ms-teams", "Zoom", "Discord", "Skype", "Slack",
         "Telegram", "WhatsApp", "obs64", "obs32", "ShareX", "Snagit32", "SnagitEditor",
         "CamtasiaStudio", "CamRecorder", "Claude", "Copilot", "wallpaper32", "wallpaper64",
-        "Codex", "codex-app", "codex-desktop", "Spotify", "Dropbox", "OneDrive"
+        "Codex", "codex-app", "codex-desktop", "Spotify", "Dropbox", "OneDrive",
+        "iisexpress", "WhatsApp.Root", "GermanPulso", "OpenRGB", "OpenVPNConnect", "remoting_native_messaging_host", "GameBar"
     };
 
     public static List<ProcesoDetectado> Detectar()

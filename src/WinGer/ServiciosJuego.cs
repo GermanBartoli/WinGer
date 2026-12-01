@@ -11,8 +11,10 @@ internal static class ServiciosJuego
 {
     // Funciones documentadas en la guía de servicios de Windows IoT Enterprise de Microsoft.
     internal static readonly IReadOnlyList<ServicioJuego> Catalogo = Array.AsReadOnly<ServicioJuego>([
-        new("Spooler", "Impresión · se interrumpen la cola de impresión y la impresión a PDF."),
-        new("StiSvc", "Escáner · se interrumpe la captura de imágenes con WIA."),
+        new("agent_ovpnconnect", "Agente de OpenVPN Connect · detenerlo puede cortar la VPN y el acceso a la red privada."),
+        new("chromoting", "Escritorio remoto de Chrome · detenerlo puede desconectar a quien controla esta PC e impedir nuevas conexiones."),
+        new("Spooler", "Cola de impresión · recibe los documentos y los envía a la impresora. Detenerla interrumpe también la impresión a PDF."),
+        new("StiSvc", "Escáner y cámaras · permite importar imágenes desde dispositivos compatibles. Detenerlo interrumpe esa función."),
         new("WSearch", "Búsqueda · se interrumpen la indexación y las consultas al índice."),
         new("MapsBroker", "Mapas descargados · las aplicaciones pierden acceso a mapas sin conexión."),
         new("Fax", "Fax · se interrumpen el envío y la recepción de faxes."),

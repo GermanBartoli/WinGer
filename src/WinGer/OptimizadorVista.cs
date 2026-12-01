@@ -118,10 +118,13 @@ public sealed partial class MainWindow
         Contenido.Children.Add(acciones);
         var salida = new CheckBox { Content = "Cerrar WinGer al terminar", IsChecked = configuracion.CerrarWinGerAlOptimizar };
         salida.Click += (_, _) => GuardarAjuste(() => configuracion.CerrarWinGerAlOptimizar = salida.IsChecked == true);
+        ToolTipService.SetToolTip(salida, "Al finalizar, WinGer sale también de la bandeja. Podés volver a abrirlo para restaurar servicios.");
         opciones.Children.Add(salida);
+        opciones.Children.Add(Texto("Aplicaciones que podés cerrar"));
         foreach (var grupo in grupos)
         {
             var casilla = new CheckBox { Content = $"{grupo.Key} ({grupo.Count()})", IsChecked = aplicacionesParaCerrar.Contains(grupo.Key) };
+            ToolTipService.SetToolTip(casilla, AyudaProcesos.Describir(grupo.Key));
             casilla.Click += (_, _) =>
             {
                 if (casilla.IsChecked == true) aplicacionesParaCerrar.Add(grupo.Key);
@@ -137,8 +140,11 @@ public sealed partial class MainWindow
         {
             var activo = estado == ServiceControllerStatus.Running;
             var etiqueta = activo ? "activo" : estado == ServiceControllerStatus.Stopped ? "detenido" : "en transición o pausado";
-            var casilla = new CheckBox { Content = $"{servicio.Funcion} ({servicio.Nombre}, {etiqueta})",
-                IsChecked = activo && serviciosParaPausar.Contains(servicio.Nombre), IsEnabled = activo };
+            var titulo = servicio.Funcion.Split(" · ")[0];
+            var casilla = new CheckBox { Content = $"{titulo} ({servicio.Nombre}, {etiqueta})",
+                IsChecked = serviciosParaPausar.Contains(servicio.Nombre) };
+            ToolTipService.SetToolTip(casilla, servicio.Funcion +
+                (activo ? "" : " Podés guardar tu elección. Solo se detendrá cuando esté activo al analizar."));
             casilla.Click += (_, _) =>
             {
                 if (casilla.IsChecked == true) serviciosParaPausar.Add(servicio.Nombre);
@@ -153,9 +159,14 @@ public sealed partial class MainWindow
         ActualizarResumen();
         Contenido.Children.Add(resumen);
         Contenido.Children.Add(informe);
-        var otros = inventario.Where(p => !p.Seleccionable).GroupBy(p => p.Nombre)
-            .OrderBy(g => g.Key).Select(g => $"{g.Key} ({g.Count()})");
-        Contenido.Children.Add(new Expander { Header = "Otros procesos detectados · solo lectura",
-            Content = Texto(string.Join(Environment.NewLine, otros)) });
+        Contenido.Children.Add(Texto("Otros procesos detectados · sin cierre directo"));
+        var lista = new ListView { SelectionMode = ListViewSelectionMode.None, MaxHeight = 360 };
+        foreach (var grupo in inventario.Where(p => !p.Seleccionable).GroupBy(p => p.Nombre).OrderBy(g => g.Key))
+        {
+            var fila = new ListViewItem { Content = $"{grupo.Key} ({grupo.Count()})", MinHeight = 32 };
+            ToolTipService.SetToolTip(fila, AyudaProcesos.Describir(grupo.Key));
+            lista.Items.Add(fila);
+        }
+        Contenido.Children.Add(lista);
     }
 }
