@@ -57,66 +57,83 @@ public sealed partial class MainWindow
     {
         if (Modelo.Ocupado || reparacionEnCurso) { Modelo.Estado = "Esperá a que termine la operación actual."; return; }
         if (seleccion.Length == 0) { Modelo.Estado = "Seleccioná al menos una aplicación."; return; }
+        var lote = seleccion.Length > 1;
+        var reemplazar = new CheckBox { Content = "Permitir reemplazar la versión anterior cuando sea necesario", IsChecked = true };
+        var contenido = new StackPanel { Spacing = 8 };
+        contenido.Children.Add(Texto("Se descargarán y comprobarán los instaladores. Windows puede pedir permisos o mostrar asistentes."));
+        if (lote) contenido.Children.Add(Texto("Si una firma necesita revisión, se omitirá esa aplicación. Podés actualizarla individualmente después."));
+        contenido.Children.Add(reemplazar);
+        contenido.Children.Add(Texto("Si el instalador requiere quitar la versión anterior y la instalación falla, la aplicación puede quedar desinstalada. Desmarcá la opción para omitir esos reemplazos."));
+        contenido.Children.Add(Texto(string.Join("\n", seleccion.Select(p => $"{p.Nombre} → {p.Disponible}"))));
+        contenido.Children.Add(Texto("Cancelar detiene la cola después del instalador en curso."));
         var confirmacion = new ContentDialog { XamlRoot = Raiz.XamlRoot, Title = "Actualizar programas verificados",
-            Content = "Se descargarán y comprobarán los instaladores. Si no se puede validar una firma, verás el motivo y podrás decidir si continuar. Los fallos de hash y las detecciones bloquean la instalación. Esto utiliza tu cuota de API y vt-cli. Windows puede pedir permisos y mostrar asistentes.\n\n" + string.Join("\n", seleccion.Select(p => $"{p.Nombre} → {p.Disponible}")) + "\n\nCancelar detiene la cola, no un instalador que ya empezó.",
+            Content = new ScrollViewer { MaxHeight = 420, Content = contenido },
             PrimaryButtonText = "Actualizar", CloseButtonText = "Cancelar", DefaultButton = ContentDialogButton.Close };
         if (await confirmacion.ShowAsync() != ContentDialogResult.Primary) return;
+        var permitirReemplazo = reemplazar.IsChecked == true;
+        var resultados = new List<string>();
+        var confirmadas = 0;
         await Ejecutar("Actualización verificada", async token =>
         {
-            var clave = LeerClave(); var fallos = 0;
-            for (var i = 0; i < seleccion.Length; i++)
+            var clave = LeerClave();
+            foreach (var paquete in seleccion)
             {
                 token.ThrowIfCancellationRequested();
-                Modelo.Estado = "Actualizando " + seleccion[i].Nombre;
+                Modelo.Estado = $"Actualizando {resultados.Count + 1}/{seleccion.Length}: {paquete.Nombre}";
+                string resultado;
                 try
                 {
-                    if (!PoliticaInstalacion.PuedeInstalar(seleccion[i].Descarga, DateTimeOffset.UtcNow))
-                        await Gestor.AnalizarAsync(seleccion[i], clave, token);
-                    var paquete = seleccion[i];
-                    var aceptarFirma = false;
-                    if (!PoliticaInstalacion.PuedeInstalar(paquete.Descarga, DateTimeOffset.UtcNow))
-                    {
-                        var puedeContinuar = PoliticaInstalacion.PuedeInstalar(paquete.Descarga, DateTimeOffset.UtcNow, true);
-                        aceptarFirma = await MostrarMensajePaquete(paquete, PoliticaInstalacion.Motivo(paquete.Descarga, DateTimeOffset.UtcNow), puedeContinuar);
-                        if (!aceptarFirma)
-                        {
-                            fallos++;
-                            almacen.Registrar("Actualización · " + paquete.Id, "No se continuó · " + paquete.Estado);
-                            continue;
-                        }
-                    }
-                    token.ThrowIfCancellationRequested();
-                    var aceptarDesinstalacion = false;
-                    if (paquete.Descarga?.DesinstalarAnterior == true)
-                    {
-                        var aviso = new ContentDialog { XamlRoot = Raiz.XamlRoot, Title = "Reemplazar versión anterior",
-                            Content = $"{paquete.Nombre} requiere desinstalar {paquete.Instalada} antes de instalar {paquete.Disponible}. El instalador nuevo ya fue comprobado y se revalidará antes de quitar la versión anterior.\n\nSi la instalación falla, la aplicación puede quedar desinstalada; el archivo nuevo se conserva para reintentar. Cancelar la cola no interrumpe este reemplazo una vez iniciado.",
-                            PrimaryButtonText = "Desinstalar y actualizar", CloseButtonText = "Cancelar", DefaultButton = ContentDialogButton.Close };
-                        aceptarDesinstalacion = await aviso.ShowAsync() == ContentDialogResult.Primary;
-                        if (!aceptarDesinstalacion) { fallos++; continue; }
-                    }
-                    await Gestor.ActualizarAsync(paquete, clave, token, aceptarFirma, aceptarDesinstalacion);
-                    if (paquete.ActualizacionConfirmada)
-                    {
-                        almacen.RegistrarActualizacion(paquete);
-                        paquetes.Remove(paquete);
-                        FiltrarPaquetes();
-                        GuardarCache();
-                    }
-                    else fallos++;
+                    var actualizacion = await ActualizarUno(paquete, clave, lote, permitirReemplazo, token);
+                    resultado = actualizacion.Mensaje;
+                    if (actualizacion.Confirmada) confirmadas++;
                 }
-                catch (OperationCanceledException) { throw; }
+                catch (OperationCanceledException) when (token.IsCancellationRequested) { throw; }
                 catch (Exception error)
                 {
-                    fallos++;
-                    seleccion[i].Detalle = error.Message;
-                    await MostrarMensajePaquete(seleccion[i], error.Message, false);
+                    resultado = error.Message;
+                    paquete.Detalle = resultado;
+                    if (!lote) await MostrarMensajePaquete(paquete, resultado, false);
                 }
-                almacen.Registrar("Actualización · " + seleccion[i].Id, seleccion[i].Estado);
-                if (i < seleccion.Length - 1) await Task.Delay(TimeSpan.FromSeconds(16), token);
+                resultados.Add($"{paquete.Nombre} — {resultado}");
+                almacen.Registrar("Actualización · " + paquete.Id, resultado);
+                if (resultados.Count < seleccion.Length) await Task.Delay(TimeSpan.FromSeconds(16), token);
             }
-            if (fallos > 0) throw new InvalidOperationException($"{fallos} actualizaciones detenidas. Revisá sus detalles.");
         });
+        if (lote)
+        {
+            var pendientes = seleccion.Length - resultados.Count;
+            var resumen = $"{confirmadas} actualizadas · {resultados.Count - confirmadas} sin confirmar · {pendientes} sin completar";
+            if (pendientes > 0) resultados.Add(Modelo.Estado);
+            await new ContentDialog { XamlRoot = Raiz.XamlRoot, Title = "Resumen de actualizaciones",
+                Content = new ScrollViewer { MaxHeight = 420, Content = Texto(resumen + "\n\n" + string.Join("\n\n", resultados)) },
+                CloseButtonText = "Cerrar" }.ShowAsync();
+        }
+        else if (resultados.Count == 1) Modelo.Estado = resultados[0];
+    }
+    private async Task<(bool Confirmada, string Mensaje)> ActualizarUno(Paquete paquete, string clave, bool lote, bool permitirReemplazo, CancellationToken token)
+    {
+        if (!PoliticaInstalacion.PuedeInstalar(paquete.Descarga, DateTimeOffset.UtcNow))
+            await Gestor.AnalizarAsync(paquete, clave, token);
+        var aceptarFirma = false;
+        if (!PoliticaInstalacion.PuedeInstalar(paquete.Descarga, DateTimeOffset.UtcNow))
+        {
+            var motivo = PoliticaInstalacion.Motivo(paquete.Descarga, DateTimeOffset.UtcNow);
+            var puedeContinuar = PoliticaInstalacion.PuedeInstalar(paquete.Descarga, DateTimeOffset.UtcNow, true);
+            if (lote) return (false, puedeContinuar ? "Revisá la firma al actualizar individualmente. " + motivo : motivo);
+            aceptarFirma = await MostrarMensajePaquete(paquete, motivo, puedeContinuar);
+            if (!aceptarFirma) return (false, motivo);
+        }
+        if (paquete.Descarga?.DesinstalarAnterior == true && !permitirReemplazo)
+            return (false, "Omitida porque requiere reemplazar la versión anterior.");
+        await Gestor.ActualizarAsync(paquete, clave, token, aceptarFirma, permitirReemplazo);
+        if (paquete.ActualizacionConfirmada)
+        {
+            almacen.RegistrarActualizacion(paquete);
+            paquetes.Remove(paquete);
+            FiltrarPaquetes();
+            GuardarCache();
+        }
+        return (paquete.ActualizacionConfirmada, paquete.Estado);
     }
     private async Task<bool> MostrarMensajePaquete(Paquete paquete, string motivo, bool puedeContinuar)
     {
