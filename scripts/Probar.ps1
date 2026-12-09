@@ -1,4 +1,4 @@
-param([switch]$IntegracionLocal, [switch]$IntegracionDependencias, [string]$Informe = "$PSScriptRoot\..\artifacts\pruebas\informe.md")
+﻿param([switch]$IntegracionLocal, [switch]$IntegracionDependencias, [string]$Informe = "$PSScriptRoot\..\artifacts\pruebas\informe.md")
 $ErrorActionPreference = 'Stop'
 $raiz = Split-Path $PSScriptRoot -Parent
 $destinoInforme = [IO.Path]::GetFullPath($Informe)
@@ -18,7 +18,7 @@ try {
     $salidaPruebas | ForEach-Object { Write-Host $_ }
     if ($codigoPruebas -ne 0) { throw 'Fallaron las pruebas. Consultá el informe.' }
     $publicacion = Join-Path $raiz 'artifacts\WinGer-win-x64'
-    $salidaBuild = @(& "$PSScriptRoot\Publicar.ps1" -Destino $publicacion 2>&1 | ForEach-Object { "$_" })
+    $salidaBuild = @(& "$PSScriptRoot\Publicar.ps1" -Destino $publicacion -SoloAplicacion 2>&1 | ForEach-Object { "$_" })
     foreach ($recurso in @('WinGer.exe','WinGer.dll','WinGer.Core.dll','WinGer.pri','MainWindow.xbf','Assets\WinGer.ico')) {
         $ruta = Join-Path $publicacion $recurso
         if (!(Test-Path -LiteralPath $ruta) -or (Get-Item -LiteralPath $ruta).Length -eq 0) { throw "Falta recurso publicado: $recurso" }

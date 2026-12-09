@@ -1,4 +1,4 @@
-param([string]$Destino = "C:\Cosas\Proyectos\release\WinGer\App")
+﻿param([string]$Destino = "C:\Cosas\Proyectos\release\WinGer\App", [switch]$SoloAplicacion)
 $ErrorActionPreference = 'Stop'
 
 $rutaAbsoluta = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Destino)
@@ -15,7 +15,8 @@ try {
 } finally { $sha.Dispose() }
 $bloqueo = [Threading.Mutex]::new($false, "WinGer.Publicar.$nombreBloqueo")
 $trabajo = Join-Path $carpetaPadre.FullName ('.winger-publicar-' + [guid]::NewGuid().ToString('N'))
-$salida = Join-Path $trabajo 'nueva'
+$distribucion = Join-Path $trabajo 'distribucion'
+$salida = Join-Path $distribucion 'App'
 $anterior = Join-Path $trabajo 'anterior'
 $bloqueado = $false
 $publicado = $false
@@ -40,6 +41,30 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Falló la publicación de WinGer.' }
     if (!(Test-Path -LiteralPath (Join-Path $salida 'WinGer.exe') -PathType Leaf)) {
         throw 'La publicación no produjo WinGer.exe.'
+    }
+
+    if (!$SoloAplicacion) {
+        $iscc = @(
+            (Get-Command ISCC.exe -ErrorAction SilentlyContinue).Source
+            "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe"
+            "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+        ) | Where-Object { $_ -and (Test-Path -LiteralPath $_) } | Select-Object -First 1
+        if (!$iscc) { throw 'Para generar el asistente instalá Inno Setup 6.5 o posterior de la serie 6.' }
+        $version = ([xml](Get-Content "$PSScriptRoot\..\src\WinGer\WinGer.csproj" -Raw)).Project.PropertyGroup.Version
+        $lista = Join-Path $trabajo 'archivos.iss'
+        $entradas = foreach ($archivo in Get-ChildItem -LiteralPath $salida -Recurse -File -Force) {
+            $relativa = $archivo.FullName.Substring($salida.Length + 1)
+            $directorio = Split-Path $relativa -Parent
+            $huella = (Get-FileHash -LiteralPath $archivo.FullName -Algorithm SHA256).Hash
+            'Source: "{{src}}\App\{0}"; DestDir: "{1}"; Hash: "{2}"; ExternalSize: {3}; Flags: external ignoreversion' -f $relativa, ('{app}\' + $directorio).TrimEnd('\'), $huella, $archivo.Length
+        }
+        [IO.File]::WriteAllLines($lista, [string[]]$entradas, [Text.UTF8Encoding]::new($true))
+        & $iscc /Qp "/DVersionApp=$version" "/DListaArchivos=$lista" "/O$distribucion" "$PSScriptRoot\Instalador.iss"
+        if ($LASTEXITCODE -ne 0) { throw 'Falló la compilación del asistente de WinGer.' }
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        $zip = Join-Path $trabajo "WinGer-$version-win-x64.zip"
+        [IO.Compression.ZipFile]::CreateFromDirectory($distribucion, $zip)
+        Move-Item -LiteralPath $zip -Destination (Join-Path $carpetaPadre.FullName (Split-Path $zip -Leaf)) -Force
     }
 
     if ($existente) { [IO.Directory]::Move($rutaDestino, $anterior) }

@@ -6,7 +6,7 @@
 <p align="center"><strong>Actualizá Windows con información, a tu ritmo.</strong><br />WinGet · Microsoft Store · VirusTotal</p>
 
 <p align="center">
-  <a href="https://github.com/GermanBartoli/WinGer/releases"><img src="https://img.shields.io/badge/versi%C3%B3n-0.9.13-43dfbf?style=flat-square" alt="Vista previa 0.9.13" /></a>
+  <a href="https://github.com/GermanBartoli/WinGer/releases"><img src="https://img.shields.io/badge/versi%C3%B3n-0.10.7-43dfbf?style=flat-square" alt="Versión 0.10.7" /></a>
   <img src="https://img.shields.io/badge/Tecnolog%C3%ADa-C%23%20%2B%20.NET%2010-34465A?style=flat-square" alt="Tecnología · C# + .NET 10" />
   <img src="https://img.shields.io/badge/Windows-x64-0078D4?style=flat-square" alt="Windows x64" />
   <img src="https://img.shields.io/badge/interfaz-WinUI_3-102a43?style=flat-square" alt="WinUI 3" />
@@ -48,11 +48,15 @@ WinGer mantiene una única instancia: volver a abrirlo muestra la ventana existe
 
 ## Primeros pasos
 
-1. Descargá el ZIP **win-x64** desde [Releases](https://github.com/GermanBartoli/WinGer/releases).
-2. Extraé **todo el contenido** en una carpeta permanente y abrí `WinGer.exe`. La distribución incluye .NET y Windows App SDK.
-3. En **Configuración**, elegí cómo consultar al buscar actualizaciones: **VTAI**, **Web experimental** o **Desactivado**.
-4. Pulsá **Buscar actualizaciones**. Cada tarjeta muestra el programa, sus versiones y los resultados por fuente.
-5. Para instalar, pulsá **Actualizar** y revisá la confirmación. Las advertencias y los errores aparecen en pantalla.
+1. Descargá el ZIP **WinGer-`versión`-win-x64.zip** de la [última release](https://github.com/GermanBartoli/WinGer/releases/latest) y elegí **Extraer todo**.
+2. Abrí **WinGer-Setup.exe** junto a la carpeta **App** y elegí **Instalar**. El asistente agrega WinGer a Inicio y a **Aplicaciones instaladas**. La descarga incluye .NET y Windows App SDK.
+3. Para actualizar, cerrá WinGer desde la bandeja, extraé el nuevo ZIP y volvé a abrir el asistente. Si venís de la versión portable, elegí **Instalar** la primera vez. WinGer reutiliza tus preferencias e historial del perfil de Windows.
+
+**Firma e integridad.** El asistente comprueba la huella SHA-256 de cada archivo de la carpeta App antes de copiarlo. El ejecutable del asistente se distribuye sin firma Authenticode. Windows puede mostrar «Editor desconocido». Descargá el ZIP desde la release oficial. El SHA-256 publicado permite comprobar que recibiste exactamente ese archivo. Una firma de editor permite verificar además quién lo publicó.
+
+1. En **Configuración**, elegí cómo consultar al buscar actualizaciones: **VTAI**, **Web experimental** o **Desactivado**.
+2. Pulsá **Buscar actualizaciones**. Cada tarjeta muestra el programa, sus versiones y los resultados por fuente.
+3. Para instalar, pulsá **Actualizar** y revisá la confirmación. Las advertencias y los errores aparecen en pantalla.
 
 **Requisitos:** Windows 10 1809 o posterior / Windows 11, x64. WinGer usa el Instalador de aplicaciones firmado de Microsoft para WinGet y busca VirusTotal.vt-cli en la carpeta predeterminada de paquetes de WinGet, de equipo o de usuario. Reiniciá WinGer si los instalaste mientras estaba abierto. Las funciones de Microsoft Store requieren una versión compatible de la tienda.
 
@@ -268,6 +272,8 @@ dotnet build src/WinGer/WinGer.csproj -c Release -p:Platform=x64
 dotnet run --project tests/WinGer.Pruebas -c Release
 ./scripts/Publicar.ps1
 ```
+
+Para generar la release, instalá Inno Setup 6.5 o posterior de la serie 6 en el equipo de compilación. `Publicar.ps1` genera el ZIP versionado junto a la carpeta `App`. Publicá ese ZIP en GitHub Releases.
 
 Cada release debe dejar la última versión local en `C:\Cosas\Proyectos\release\WinGer\App\WinGer.exe`. Es el destino predeterminado de `Publicar.ps1`.
 
