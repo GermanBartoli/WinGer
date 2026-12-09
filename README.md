@@ -6,7 +6,7 @@
 <p align="center"><strong>Actualizá Windows con información, a tu ritmo.</strong><br />WinGet · Microsoft Store · VirusTotal</p>
 
 <p align="center">
-  <a href="https://github.com/GermanBartoli/WinGer/releases"><img src="https://img.shields.io/badge/versi%C3%B3n-0.10.7-43dfbf?style=flat-square" alt="Versión 0.10.7" /></a>
+  <a href="https://github.com/GermanBartoli/WinGer/releases"><img src="https://img.shields.io/badge/versi%C3%B3n-0.10.8-43dfbf?style=flat-square" alt="Versión 0.10.8" /></a>
   <img src="https://img.shields.io/badge/Tecnolog%C3%ADa-C%23%20%2B%20.NET%2010-34465A?style=flat-square" alt="Tecnología · C# + .NET 10" />
   <img src="https://img.shields.io/badge/Windows-x64-0078D4?style=flat-square" alt="Windows x64" />
   <img src="https://img.shields.io/badge/interfaz-WinUI_3-102a43?style=flat-square" alt="WinUI 3" />
@@ -50,7 +50,9 @@ WinGer mantiene una única instancia: volver a abrirlo muestra la ventana existe
 
 1. Descargá el ZIP **WinGer-`versión`-win-x64.zip** de la [última release](https://github.com/GermanBartoli/WinGer/releases/latest) y elegí **Extraer todo**.
 2. Abrí **WinGer-Setup.exe** junto a la carpeta **App** y elegí **Instalar**. El asistente agrega WinGer a Inicio y a **Aplicaciones instaladas**. La descarga incluye .NET y Windows App SDK.
-3. Para actualizar, cerrá WinGer desde la bandeja, extraé el nuevo ZIP y volvé a abrir el asistente. Si venís de la versión portable, elegí **Instalar** la primera vez. WinGer reutiliza tus preferencias e historial del perfil de Windows.
+3. Para actualizar, terminá las operaciones en curso, extraé el nuevo ZIP y abrí el asistente. Si la copia instalada está abierta, aceptá su cierre automático. Si venís de la versión portable, elegí **Instalar** la primera vez. WinGer reutiliza tus preferencias e historial del perfil de Windows.
+
+Para usar la versión portable, extraé la carpeta completa **App** y abrí **App/WinGer.exe**. Para actualizarla, cerrá la copia portable y usá la carpeta completa de la nueva versión.
 
 **Firma e integridad.** El asistente comprueba la huella SHA-256 de cada archivo de la carpeta App antes de copiarlo. El ejecutable del asistente se distribuye sin firma Authenticode. Windows puede mostrar «Editor desconocido». Descargá el ZIP desde la release oficial. El SHA-256 publicado permite comprobar que recibiste exactamente ese archivo. Una firma de editor permite verificar además quién lo publicó.
 

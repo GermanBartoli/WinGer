@@ -6,6 +6,8 @@ DefaultDirName={localappdata}\Programs\WinGer
 DisableDirPage=yes
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
+CloseApplications=force
+CloseApplicationsFilter=WinGer.exe
 MinVersion=10.0.17763
 OutputBaseFilename=WinGer-Setup
 SetupIconFile=..\src\WinGer\Assets\WinGer.ico
@@ -29,5 +31,8 @@ Name: "{userprograms}\WinGer"; Filename: "{app}\WinGer.exe"
 procedure CurPageChanged(CurPageID: Integer);
 begin
   if (CurPageID = wpReady) and FileExists(ExpandConstant('{app}\WinGer.exe')) then
+  begin
+    WizardForm.ReadyLabel.Caption := 'WinGer ya está instalado. Si está abierto, el asistente te ofrecerá cerrarlo para actualizar. Terminá primero las operaciones en curso.';
     WizardForm.NextButton.Caption := '&Actualizar';
+  end;
 end;
