@@ -7,7 +7,7 @@
 
 <p align="center">
   <a href="https://github.com/GermanBartoli/WinGer/releases"><img src="https://img.shields.io/badge/versi%C3%B3n-0.10.8-43dfbf?style=flat-square" alt="Versión 0.10.8" /></a>
-  <img src="https://img.shields.io/badge/Tecnolog%C3%ADa-C%23%20%2B%20.NET%2010-34465A?style=flat-square" alt="Tecnología · C# + .NET 10" />
+  <img src="https://img.shields.io/badge/Tecnolog%C3%ADa-C%23%20%2B%20.NET%2011-34465A?style=flat-square" alt="Tecnología · C# + .NET 11" />
   <img src="https://img.shields.io/badge/Windows-x64-0078D4?style=flat-square" alt="Windows x64" />
   <img src="https://img.shields.io/badge/interfaz-WinUI_3-102a43?style=flat-square" alt="WinUI 3" />
 </p>
