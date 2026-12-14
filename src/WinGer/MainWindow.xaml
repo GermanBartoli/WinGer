@@ -10,7 +10,7 @@
       </DataTemplate>
       <DataTemplate x:Key="TarjetaPaquete">
         <Border Padding="16" CornerRadius="10" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderThickness="1" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
-          <Border.ContextFlyout><MenuFlyout><MenuFlyoutItem Text="Ver en VirusTotal · sin API" Tag="{Binding}" Click="AbrirInformeWeb"/><MenuFlyoutItem Text="Consultar informe existente · API" Tag="{Binding}" Click="AnalizarPaquete"/><MenuFlyoutItem Text="Consultar VTAI · sin caché" Tag="{Binding}" Click="ConsultarVtaiPaquete"/><MenuFlyoutItem Text="Comprobar y actualizar…" Tag="{Binding}" Click="ActualizarPaquete"/><MenuFlyoutItem Text="Ver detalles" Tag="{Binding}" Click="DetallesPaquete"/></MenuFlyout></Border.ContextFlyout>
+          <Border.ContextFlyout><MenuFlyout><MenuFlyoutItem Text="Ver en VirusTotal · sin API" Tag="{Binding}" Click="AbrirInformeWeb"/><MenuFlyoutItem Text="Consultar informe existente · API" Tag="{Binding}" Click="AnalizarPaquete"/><MenuFlyoutItem Text="Consultar VTAI · sin caché" Tag="{Binding}" Click="ConsultarVtaiPaquete"/><MenuFlyoutItem Text="Comprobar y actualizar…" IsEnabled="{Binding PuedeEncolar}" Tag="{Binding}" Click="ActualizarPaquete"/><MenuFlyoutItem Text="Ver detalles" Tag="{Binding}" Click="DetallesPaquete"/></MenuFlyout></Border.ContextFlyout>
           <StackPanel Spacing="8">
             <Grid ColumnSpacing="10"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="32"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
               <CheckBox MinWidth="0" Width="24" IsChecked="{Binding Seleccionado, Mode=TwoWay}" AutomationProperties.Name="{Binding Nombre}"/>
@@ -27,7 +27,7 @@
             </StackPanel>
             <StackPanel Orientation="Horizontal" Spacing="8"><Button Content="Ver web" Tag="{Binding}" Click="AbrirInformeWeb"/><Button Content="Leer web · experimental" Tag="{Binding}" Click="LeerInformeWeb"/></StackPanel>
             <StackPanel Orientation="Horizontal" Spacing="8"><Button Content="Consultar API" Tag="{Binding}" Click="AnalizarPaquete"/><Button Content="Consultar VTAI" Tag="{Binding}" Click="ConsultarVtaiPaquete"/></StackPanel>
-            <Button Content="Actualizar" Style="{StaticResource AccentButtonStyle}" Tag="{Binding}" Click="ActualizarPaquete" HorizontalAlignment="Stretch"/>
+            <Button Content="{Binding TextoActualizar}" IsEnabled="{Binding PuedeEncolar}" Style="{StaticResource AccentButtonStyle}" Tag="{Binding}" Click="ActualizarPaquete" HorizontalAlignment="Stretch"/>
             <Button Content="Subir instalador a VirusTotal…" Tag="{Binding}" Click="PrepararSubidaPaquete" IsEnabled="{Binding PuedePrepararSubida}" HorizontalAlignment="Stretch"/>
             <Button Content="Ver detalles / error" Tag="{Binding}" Click="DetallesPaquete" HorizontalAlignment="Stretch"/>
           </StackPanel>

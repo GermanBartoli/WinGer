@@ -6,7 +6,7 @@
 <p align="center"><strong>Actualizá Windows con información, a tu ritmo.</strong><br />WinGet · Microsoft Store · VirusTotal</p>
 
 <p align="center">
-  <a href="https://github.com/GermanBartoli/WinGer/releases"><img src="https://img.shields.io/badge/versi%C3%B3n-0.10.13-43dfbf?style=flat-square" alt="Versión 0.10.13" /></a>
+  <a href="https://github.com/GermanBartoli/WinGer/releases"><img src="https://img.shields.io/badge/versi%C3%B3n-0.10.14-43dfbf?style=flat-square" alt="Versión 0.10.14" /></a>
   <img src="https://img.shields.io/badge/Tecnolog%C3%ADa-C%23%20%2B%20.NET%2011-34465A?style=flat-square" alt="Tecnología · C# + .NET 11" />
   <img src="https://img.shields.io/badge/Windows-x64-0078D4?style=flat-square" alt="Windows x64" />
   <img src="https://img.shields.io/badge/interfaz-WinUI_3-102a43?style=flat-square" alt="WinUI 3" />
@@ -59,6 +59,7 @@ Para usar la versión portable, extraé la carpeta completa **App** y abrí **Ap
 1. En **Configuración**, elegí cómo consultar al buscar actualizaciones: **VTAI**, **Web experimental** o **Desactivado**.
 2. Pulsá **Buscar actualizaciones**. Cada tarjeta muestra el programa, sus versiones y los resultados por fuente.
 3. Al pulsar **Actualizar** o **Actualizar programas seleccionados**, WinGer verifica los instaladores e inicia la actualización sin pedir otra confirmación general. Las advertencias y los errores aparecen en pantalla.
+4. Podés pulsar **Actualizar** en otras tarjetas mientras se instala un programa. WinGer muestra la posición en la cola y procesa los programas de a uno, en orden y sin duplicados. **Cancelar** solicita detener la operación actual y vacía la cola.
 
 **Requisitos:** Windows 10 1809 o posterior / Windows 11, x64. WinGer usa el Instalador de aplicaciones firmado de Microsoft para WinGet y busca VirusTotal.vt-cli en la carpeta predeterminada de paquetes de WinGet, de equipo o de usuario. Reiniciá WinGer si los instalaste mientras estaba abierto. Las funciones de Microsoft Store requieren una versión compatible de la tienda.
 

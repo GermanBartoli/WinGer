@@ -39,6 +39,27 @@ async Task Rechazar(Func<Task> accion, string nombre)
     { Verificar(true, nombre); return; }
     throw new Exception("No se rechazó: " + nombre);
 }
+{
+    var cola = new ColaActualizaciones();
+    var apps = Enumerable.Range(1, 4).Select(i => new Paquete
+        { Nombre = $"Programa {i}", Id = $"App.{i}", Instalada = "1", Disponible = "2" }).ToArray();
+    cola.Agregar([apps[0]], false);
+    Verificar(cola.IniciarSiguiente() == (apps[0], false, false), "inicia la primera actualización individual");
+    cola.Agregar([apps[1]], true);
+    cola.Agregar([apps[0], apps[1], apps[2], apps[3]], false);
+    Verificar(cola.Cantidad == 4 && apps.All(p => !p.PuedeEncolar) && apps[0].TextoActualizar == "Actualizando…" &&
+        apps[3].TextoActualizar == "En cola · 3", "agrega durante la instalación sin repetir la activa ni las pendientes");
+    cola.FinalizarActual();
+    Verificar(cola.IniciarSiguiente() == (apps[1], false, true) && apps[2].TextoActualizar == "En cola · 1",
+        "respeta el orden, conserva las opciones originales y renumera la espera");
+    cola.FinalizarActual();
+    Verificar(cola.IniciarSiguiente() == (apps[2], true, false), "conserva las restricciones del lote");
+    cola.Vaciar();
+    Verificar(cola.Cantidad == 0 && apps.All(p => p.PuedeEncolar && p.TextoActualizar == "Actualizar"),
+        "al cancelar libera las tarjetas activas y pendientes");
+    cola.Agregar([apps[3]], false);
+    Verificar(cola.IniciarSiguiente().Paquete == apps[3], "permite volver a encolar después de cancelar");
+}
 var salidaStore = "Updates available (1 found)\nAplicación pendiente\nWould you like to install the 1 Store update(s) now? [y/n] (y):\nFailed to read input in non-interactive mode.";
 Verificar(ConsultaMicrosoftStore.Presentar(new(0, salidaStore)).Contains("No se instalaron actualizaciones.") && !ConsultaMicrosoftStore.Presentar(new(0, salidaStore)).Contains("[y/n]"), "Store aclara la instalación omitida después de una consulta correcta");
 Verificar(ConsultaMicrosoftStore.Presentar(new(1, salidaStore)) == salidaStore && ConsultaMicrosoftStore.Presentar(new(0, "Failed to read input in non-interactive mode.")) == "Failed to read input in non-interactive mode.", "Store conserva los errores sin resultado confirmado");

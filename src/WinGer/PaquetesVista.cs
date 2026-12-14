@@ -13,7 +13,7 @@ public sealed partial class MainWindow
     }
     private void ActualizarContador()
     {
-        Modelo.Pendientes = $"{paquetes.Count} apps pendientes";
+        Modelo.Pendientes = cola.Cantidad > 0 ? $"{cola.Cantidad} por completar" : $"{paquetes.Count} apps pendientes";
         if (contadorPaquetes is not null) contadorPaquetes.Text = $"{paquetes.Count} disponibles · {paquetes.Count(p => p.Seleccionado)} seleccionados · Última búsqueda: {ultimaBusqueda?.ToLocalTime().ToString("g") ?? "sin realizar"}";
     }
     private void FiltrarPaquetes() { if (listaPaquetes is not null) listaPaquetes.ItemsSource = Visibles().ToArray(); ActualizarContador(); }
@@ -53,43 +53,67 @@ public sealed partial class MainWindow
         }
         if (fallos > 0) throw new InvalidOperationException($"Análisis finalizado con {fallos} errores. Consultá los detalles de cada tarjeta.");
     });
+    private readonly ColaActualizaciones cola = new();
+
     private async Task ActualizarGrupo(Paquete[] seleccion)
     {
-        if (Modelo.Ocupado || reparacionEnCurso) { Modelo.Estado = "Esperá a que termine la operación actual."; return; }
         if (seleccion.Length == 0) { Modelo.Estado = "Seleccioná al menos una aplicación."; return; }
-        var lote = seleccion.Length > 1;
-        var permitirReemplazo = permitirReemplazos;
+        if (reparacionEnCurso || (Modelo.Ocupado && cola.Cantidad == 0) || cancelacion?.IsCancellationRequested == true)
+        {
+            Modelo.Estado = "Esperá a que termine la operación actual.";
+            return;
+        }
+        var enCurso = cola.Cantidad > 0;
+        cola.Agregar(seleccion, permitirReemplazos);
+        if (enCurso) { ActualizarContador(); return; }
+
         var resultados = new List<string>();
         var confirmadas = 0;
+        var pendientes = 0;
         await Ejecutar("Actualización verificada", async token =>
         {
-            var clave = LeerClave();
-            foreach (var paquete in seleccion)
+            try
             {
-                token.ThrowIfCancellationRequested();
-                Modelo.Estado = $"Actualizando {resultados.Count + 1}/{seleccion.Length}: {paquete.Nombre}";
-                string resultado;
-                try
+                var clave = LeerClave();
+                while (cola.Cantidad > 0)
                 {
-                    var actualizacion = await ActualizarUno(paquete, clave, lote, permitirReemplazo, token);
-                    resultado = actualizacion.Mensaje;
-                    if (actualizacion.Confirmada) confirmadas++;
+                    token.ThrowIfCancellationRequested();
+                    var (paquete, lote, permitirReemplazo) = cola.IniciarSiguiente();
+                    ActualizarContador();
+                    Modelo.Estado = $"Actualizando {paquete.Nombre}";
+                    string resultado;
+                    try
+                    {
+                        var actualizacion = await ActualizarUno(paquete, clave, lote, permitirReemplazo, token);
+                        resultado = actualizacion.Mensaje;
+                        if (actualizacion.Confirmada) confirmadas++;
+                    }
+                    catch (OperationCanceledException) when (token.IsCancellationRequested) { throw; }
+                    catch (Exception error)
+                    {
+                        resultado = error.Message;
+                        paquete.Detalle = resultado;
+                        if (!lote && cola.Cantidad == 1) await MostrarMensajePaquete(paquete, resultado, false);
+                    }
+                    resultados.Add($"{paquete.Nombre} — {resultado}");
+                    almacen.Registrar("Actualización · " + paquete.Id, resultado);
+                    cola.FinalizarActual();
+                    ActualizarContador();
+                    if (cola.Cantidad > 0)
+                    {
+                        Modelo.Estado = "Esperando para iniciar la próxima actualización…";
+                        await Task.Delay(TimeSpan.FromSeconds(16), token);
+                    }
                 }
-                catch (OperationCanceledException) when (token.IsCancellationRequested) { throw; }
-                catch (Exception error)
-                {
-                    resultado = error.Message;
-                    paquete.Detalle = resultado;
-                    if (!lote) await MostrarMensajePaquete(paquete, resultado, false);
-                }
-                resultados.Add($"{paquete.Nombre} — {resultado}");
-                almacen.Registrar("Actualización · " + paquete.Id, resultado);
-                if (resultados.Count < seleccion.Length) await Task.Delay(TimeSpan.FromSeconds(16), token);
+            }
+            finally
+            {
+                pendientes = cola.Cantidad;
+                cola.Vaciar();
             }
         });
-        if (lote)
+        if (resultados.Count + pendientes > 1)
         {
-            var pendientes = seleccion.Length - resultados.Count;
             var resumen = $"{confirmadas} actualizadas · {resultados.Count - confirmadas} sin confirmar · {pendientes} sin completar";
             if (pendientes > 0) resultados.Add(Modelo.Estado);
             await new ContentDialog { XamlRoot = Raiz.XamlRoot, Title = "Resumen de actualizaciones",
@@ -107,7 +131,7 @@ public sealed partial class MainWindow
         {
             var motivo = PoliticaInstalacion.Motivo(paquete.Descarga, DateTimeOffset.UtcNow);
             var puedeContinuar = PoliticaInstalacion.PuedeInstalar(paquete.Descarga, DateTimeOffset.UtcNow, true);
-            if (lote) return (false, puedeContinuar ? "Revisá la firma al actualizar individualmente. " + motivo : motivo);
+            if (lote || (!puedeContinuar && cola.Cantidad > 1)) return (false, puedeContinuar ? "Revisá la firma al actualizar individualmente. " + motivo : motivo);
             aceptarFirma = await MostrarMensajePaquete(paquete, motivo, puedeContinuar);
             if (!aceptarFirma) return (false, motivo);
         }
