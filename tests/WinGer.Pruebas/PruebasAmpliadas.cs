@@ -26,6 +26,12 @@ static class PruebasAmpliadas
         {
             // Ausencia explícita de informe: termina la espera sin confundirla con cero detecciones.
             var urlWeb = $"https://www.virustotal.com/gui/file/{hash}/detection";
+            string InformeWeb(params string[] categorias) => JsonSerializer.Serialize(new { url = urlWeb, hash, categorias, fecha = "2026-12-14 06:51:25 UTC" });
+            var logitech = LecturaInformeWeb.Interpretar(InformeWeb([.. Enumerable.Repeat("Undetected", 67), "Timeout", .. Enumerable.Repeat("Unable to process file type", 5)]), hash);
+            verificar(logitech is { Maliciosos: 0, Sospechosos: 0, SinDeteccion: 67, Fecha: not null }, "web de Logitech conserva 67 resultados útiles y la fecha");
+            verificar(LecturaInformeWeb.Interpretar(InformeWeb("Malicious", "Suspicious", "Undetected"), hash) is { Maliciosos: 1, Sospechosos: 1 }, "web conserva alertas con mayúsculas");
+            verificar(LecturaInformeWeb.Interpretar(InformeWeb("Undetected", "Unknown"), hash) is null, "web con una categoría desconocida sigue pendiente");
+            verificar(LecturaInformeWeb.Interpretar(InformeWeb("Timeout", "Unable to process file type"), hash) is null, "web sin resultados útiles no avanza como limpia");
             string Pagina(string url, object noEncontrado, string[] categorias) => JsonSerializer.Serialize(new { url, noEncontrado, categorias });
             verificar(LecturaInformeWeb.EsInformeAusente(Pagina(urlWeb, true, []), hash), "Item not found termina la espera web");
             verificar(!LecturaInformeWeb.EsInformeAusente(Pagina(urlWeb, false, []), hash), "página cargando no equivale a informe ausente");
