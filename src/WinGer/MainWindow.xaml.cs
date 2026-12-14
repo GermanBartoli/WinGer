@@ -31,6 +31,7 @@ public sealed partial class MainWindow : Window
     private TextBlock? contadorPaquetes;
     private bool ordenarPorDetecciones = true;
     private bool soloSeleccionados;
+    private bool permitirReemplazos = true;
     private string filtroPaquetes = "";
     private ServicioPaquetes Gestor => new(procesos, virus);
 
@@ -170,10 +171,16 @@ public sealed partial class MainWindow : Window
         Encabezado("Tus actualizaciones", "Buscá actualizaciones y consultá sus hashes automáticamente con VTAI, sin clave clásica. Podés elegir lectura web experimental en Configuración.");
         var acciones = new PanelAjustable();
         acciones.Children.Add(Boton("Buscar actualizaciones", BuscarPaquetes));
-        var actualizar = Boton("Actualizar programas seleccionados…", () => ActualizarGrupo(paquetes.Where(p => p.Seleccionado).ToArray()));
+        var actualizar = Boton("Actualizar programas seleccionados", () => ActualizarGrupo(paquetes.Where(p => p.Seleccionado).ToArray()));
         actualizar.Style = (Style)Application.Current.Resources["AccentButtonStyle"];
         acciones.Children.Add(actualizar);
         Contenido.Children.Add(acciones);
+        var reemplazo = new StackPanel { Spacing = 2 };
+        var permitir = new CheckBox { Content = "Permitir reemplazar la versión anterior cuando sea necesario", IsChecked = permitirReemplazos };
+        permitir.Click += (_, _) => permitirReemplazos = permitir.IsChecked == true;
+        reemplazo.Children.Add(permitir);
+        reemplazo.Children.Add(Texto("Si falla la instalación después de quitar la versión anterior, el programa puede quedar desinstalado. Desmarcá esta opción para omitir esos reemplazos."));
+        Contenido.Children.Add(reemplazo);
         var accionesApi = new PanelAjustable();
         accionesApi.Children.Add(Boton("Consultar API", () => ConsultarFuentesSeleccion(["API"])));
         accionesApi.Children.Add(Boton("Consultar API faltantes", () => ConsultarFuentesSeleccion(["API"], soloApiFaltantes: true)));

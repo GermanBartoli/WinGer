@@ -4,7 +4,7 @@
 2. Extraé **todo el contenido** en una carpeta permanente y abrí `WinGer.exe`. La distribución incluye .NET y Windows App SDK.
 3. En **Configuración**, elegí cómo consultar al buscar actualizaciones: **VTAI**, **Web experimental** o **Desactivado**.
 4. Pulsá **Buscar actualizaciones**. Cada tarjeta muestra el programa, sus versiones y los resultados por fuente.
-5. Para instalar, pulsá **Actualizar** y revisá la confirmación. Las advertencias y los errores aparecen en pantalla.
+5. Al pulsar **Actualizar** o **Actualizar programas seleccionados**, WinGer verifica los instaladores e inicia la actualización sin pedir otra confirmación general. Las advertencias y los errores aparecen en pantalla.
 
 **Requisitos:** Windows 10 1809 o posterior / Windows 11, x64. WinGer usa el Instalador de aplicaciones firmado de Microsoft para WinGet y busca VirusTotal.vt-cli en la carpeta predeterminada de paquetes de WinGet, de equipo o de usuario. Reiniciá WinGer si los instalaste mientras estaba abierto. Las funciones de Microsoft Store requieren una versión compatible de la tienda.
 

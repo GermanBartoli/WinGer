@@ -58,19 +58,7 @@ public sealed partial class MainWindow
         if (Modelo.Ocupado || reparacionEnCurso) { Modelo.Estado = "Esperá a que termine la operación actual."; return; }
         if (seleccion.Length == 0) { Modelo.Estado = "Seleccioná al menos una aplicación."; return; }
         var lote = seleccion.Length > 1;
-        var reemplazar = new CheckBox { Content = "Permitir reemplazar la versión anterior cuando sea necesario", IsChecked = true };
-        var contenido = new StackPanel { Spacing = 8 };
-        contenido.Children.Add(Texto("Se descargarán y comprobarán los instaladores. Windows puede pedir permisos o mostrar asistentes."));
-        if (lote) contenido.Children.Add(Texto("Si una firma necesita revisión, se omitirá esa aplicación. Podés actualizarla individualmente después."));
-        contenido.Children.Add(reemplazar);
-        contenido.Children.Add(Texto("Si el instalador requiere quitar la versión anterior y la instalación falla, la aplicación puede quedar desinstalada. Desmarcá la opción para omitir esos reemplazos."));
-        contenido.Children.Add(Texto(string.Join("\n", seleccion.Select(p => $"{p.Nombre} → {p.Disponible}"))));
-        contenido.Children.Add(Texto("Cancelar detiene la cola después del instalador en curso."));
-        var confirmacion = new ContentDialog { XamlRoot = Raiz.XamlRoot, Title = "Actualizar programas verificados",
-            Content = new ScrollViewer { MaxHeight = 420, Content = contenido },
-            PrimaryButtonText = "Actualizar", CloseButtonText = "Cancelar", DefaultButton = ContentDialogButton.Close };
-        if (await confirmacion.ShowAsync() != ContentDialogResult.Primary) return;
-        var permitirReemplazo = reemplazar.IsChecked == true;
+        var permitirReemplazo = permitirReemplazos;
         var resultados = new List<string>();
         var confirmadas = 0;
         await Ejecutar("Actualización verificada", async token =>

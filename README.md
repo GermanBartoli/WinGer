@@ -6,7 +6,7 @@
 <p align="center"><strong>Actualizá Windows con información, a tu ritmo.</strong><br />WinGet · Microsoft Store · VirusTotal</p>
 
 <p align="center">
-  <a href="https://github.com/GermanBartoli/WinGer/releases"><img src="https://img.shields.io/badge/versi%C3%B3n-0.10.8-43dfbf?style=flat-square" alt="Versión 0.10.8" /></a>
+  <a href="https://github.com/GermanBartoli/WinGer/releases"><img src="https://img.shields.io/badge/versi%C3%B3n-0.10.12-43dfbf?style=flat-square" alt="Versión 0.10.12" /></a>
   <img src="https://img.shields.io/badge/Tecnolog%C3%ADa-C%23%20%2B%20.NET%2011-34465A?style=flat-square" alt="Tecnología · C# + .NET 11" />
   <img src="https://img.shields.io/badge/Windows-x64-0078D4?style=flat-square" alt="Windows x64" />
   <img src="https://img.shields.io/badge/interfaz-WinUI_3-102a43?style=flat-square" alt="WinUI 3" />
@@ -58,7 +58,7 @@ Para usar la versión portable, extraé la carpeta completa **App** y abrí **Ap
 
 1. En **Configuración**, elegí cómo consultar al buscar actualizaciones: **VTAI**, **Web experimental** o **Desactivado**.
 2. Pulsá **Buscar actualizaciones**. Cada tarjeta muestra el programa, sus versiones y los resultados por fuente.
-3. Para instalar, pulsá **Actualizar** y revisá la confirmación. Las advertencias y los errores aparecen en pantalla.
+3. Al pulsar **Actualizar** o **Actualizar programas seleccionados**, WinGer verifica los instaladores e inicia la actualización sin pedir otra confirmación general. Las advertencias y los errores aparecen en pantalla.
 
 **Requisitos:** Windows 10 1809 o posterior / Windows 11, x64. WinGer usa el Instalador de aplicaciones firmado de Microsoft para WinGet y busca VirusTotal.vt-cli en la carpeta predeterminada de paquetes de WinGet, de equipo o de usuario. Reiniciá WinGer si los instalaste mientras estaba abierto. Las funciones de Microsoft Store requieren una versión compatible de la tienda.
 
@@ -157,7 +157,7 @@ Los errores se muestran automáticamente con su motivo. Siempre podés volver a 
 - MSI/WiX y EXE/Inno/Nullsoft/Burn: WinGer comprueba los paquetes requeridos del manifiesto mediante WinGet, con su ID exacto y versión mínima cuando se declara. La comprobación se repite antes de instalar o quitar una versión anterior.
 - Las dependencias ya instaladas permiten continuar. Si falta un paquete, su versión no alcanza o no puede confirmarse, los detalles muestran su ID, versión mínima y motivo. No se descargan ni instalan componentes adicionales automáticamente. Las características de Windows y dependencias externas siguen requiriendo revisión manual.
 - Un bloque de dependencias vacío no impide actualizar. Los requisitos del instalador elegido prevalecen sobre los de la raíz del manifiesto.
-- Si el manifiesto requiere desinstalar la versión anterior, WinGer usa la casilla **Permitir reemplazar la versión anterior cuando sea necesario**, marcada al confirmar la actualización. Desmarcala para omitir esos paquetes. En los lotes, los bloqueos y las advertencias de firma se muestran en un resumen al final. Revalida el archivo y VirusTotal antes de quitar nada, identifica la versión instalada y usa [WinGet uninstall](https://learn.microsoft.com/en-us/windows/package-manager/winget/uninstall) con ID y versión exactos. Después ejecuta el instalador local comprobado.
+- Si el manifiesto requiere desinstalar la versión anterior, WinGer usa la casilla **Permitir reemplazar la versión anterior cuando sea necesario**, marcada por defecto debajo de los botones de actualización al abrir WinGer. Desmarcala para omitir esos paquetes. En los lotes, los bloqueos y las advertencias de firma se muestran en un resumen al final. Revalida el archivo y VirusTotal antes de quitar nada, identifica la versión instalada y usa [WinGet uninstall](https://learn.microsoft.com/en-us/windows/package-manager/winget/uninstall) con ID y versión exactos. Después ejecuta el instalador local comprobado.
 - Si la desinstalación falla o pide reiniciar, no se ejecuta el nuevo instalador. Si la instalación posterior falla, la aplicación puede quedar desinstalada; se conserva la ruta del archivo para recuperarla. Cancelar la cola no interrumpe el reemplazo iniciado.
 - MSIX/AppX: instalación mediante [Add-AppxPackage](https://learn.microsoft.com/en-us/powershell/module/appx/add-appxpackage?view=windows-11). Windows valida su firma y las dependencias presentes; si faltan, la operación se rechaza.
 - El informe debe tener motores analizados, cero detecciones, cero sospechas y una fecha dentro de los últimos 30 días. La comprobación local vence después de una hora.
@@ -207,7 +207,7 @@ Consultar un hash no sube el archivo. Las subidas desde el centro VirusTotal req
 
 ## Novedades de 0.3.10
 
-- Actualización de Java y otros manifiestos con `uninstallPrevious`, con confirmación específica antes de quitar la versión anterior.
+- Actualización de Java y otros manifiestos con `uninstallPrevious`, según la opción de reemplazo de **Tus actualizaciones**.
 - Avisos separados para dependencias adicionales y desinstalación previa.
 - Se mantienen las comprobaciones de hash, firma e informe y el bloqueo de dependencias sin gestionar.
 
