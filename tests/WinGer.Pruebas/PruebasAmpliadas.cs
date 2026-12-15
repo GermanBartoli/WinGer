@@ -228,28 +228,40 @@ static class PruebasAmpliadas
             var yamlZip = manifiesto.Replace("msix", "zip") + "  NestedInstallerType: wix\n  NestedInstallerFiles:\n  - RelativeFilePath: redist\\producto.msi\n";
             DatosManifiesto LeerZip(string texto) => Manifiestos.Leer(texto, "Editor.Prueba", "2");
             var datosZip = LeerZip(yamlZip);
-            verificar(datosZip.MsiInterno == "redist/producto.msi", "ZIP con MSI en subcarpeta");
-            verificar(LeerZip(yamlZip.Replace("wix", "exe")).MsiInterno is null, "ZIP con EXE no habilitado");
-            verificar(LeerZip(yamlZip + "  - RelativeFilePath: otro.msi\n").MsiInterno is null, "ZIP con varios instaladores no habilitado");
+            verificar(datosZip.InstaladorInterno == "redist/producto.msi", "ZIP con MSI en subcarpeta");
+            await Rechazar(() => Task.FromResult(LeerZip(yamlZip.Replace("wix", "exe"))), "un EXE declarado no admite extensión MSI");
+            var yamlExe = yamlZip.Replace("wix", "exe").Replace(@"redist\producto.msi", @"SDK\Tools\EpicOnlineServicesInstaller.exe");
+            var datosExe = LeerZip(yamlExe + "  UpgradeBehavior: uninstallPrevious\n");
+            verificar(datosExe.InstaladorInterno == "SDK/Tools/EpicOnlineServicesInstaller.exe" && datosExe.DesinstalarAnterior,
+                "el EXE de Epic conserva el requisito de desinstalación previa");
+            verificar(LeerZip(yamlExe.Replace("exe", "portable")).InstaladorInterno is null, "no habilitar portables");
+            verificar(LeerZip(yamlZip + "  - RelativeFilePath: otro.msi\n").InstaladorInterno is null, "ZIP con varios instaladores no habilitado");
             await Rechazar(() => Task.FromResult(LeerZip(yamlZip.Replace("redist", ".."))), "ruta relativa insegura bloqueada");
             var rutaZip = Path.Combine(carpeta, "prueba.zip");
             using (var zip = System.IO.Compression.ZipFile.Open(rutaZip, System.IO.Compression.ZipArchiveMode.Create))
             {
                 zip.CreateEntry("../ignorar.exe");
+                zip.CreateEntry("SDK/Tools/otro.exe");
+                using (var exe = zip.CreateEntry("SDK/Tools/EpicOnlineServicesInstaller.exe").Open())
+                    exe.WriteByte(77);
                 using var contenido = zip.CreateEntry("redist/producto.msi").Open();
                 contenido.WriteByte(42);
             }
-            await Rechazar(() => ServicioPaquetes.ExtraerMsiAsync(rutaZip, datosZip, default), "ZIP alterado bloqueado");
+            await Rechazar(() => ServicioPaquetes.ExtraerInstaladorAsync(rutaZip, datosZip, default), "ZIP alterado bloqueado");
             datosZip = datosZip with { Hash = await Hashes.CalcularAsync(rutaZip, default) };
-            await Rechazar(() => ServicioPaquetes.ExtraerMsiAsync(rutaZip, datosZip with { MsiInterno = "otro.msi" }, default), "MSI ausente bloqueado");
-            var extraido = await ServicioPaquetes.ExtraerMsiAsync(rutaZip, datosZip, default);
+            await Rechazar(() => ServicioPaquetes.ExtraerInstaladorAsync(rutaZip, datosZip with { InstaladorInterno = "otro.msi" }, default), "MSI ausente bloqueado");
+            var extraido = await ServicioPaquetes.ExtraerInstaladorAsync(rutaZip, datosZip, default);
             verificar(File.ReadAllBytes(extraido.Ruta).SequenceEqual(new byte[] { 42 }) &&
                 extraido.Hash == await Hashes.CalcularAsync(extraido.Ruta, default), "solo se extrae y calcula la huella del MSI declarado");
             File.Delete(extraido.Ruta);
+            var exeInterno = await ServicioPaquetes.ExtraerInstaladorAsync(rutaZip, datosExe with { Hash = datosZip.Hash }, default);
+            verificar(Path.GetFileName(exeInterno.Ruta) == "instalador.exe" && File.ReadAllBytes(exeInterno.Ruta).SequenceEqual(new byte[] { 77 }) &&
+                exeInterno.Hash == await Hashes.CalcularAsync(exeInterno.Ruta, default), "extraer únicamente el EXE declarado y calcular su SHA-256");
+            File.Delete(exeInterno.Ruta);
             using (var zip = System.IO.Compression.ZipFile.Open(rutaZip, System.IO.Compression.ZipArchiveMode.Update))
                 zip.CreateEntry("REDIST/producto.msi");
             datosZip = datosZip with { Hash = await Hashes.CalcularAsync(rutaZip, default) };
-            await Rechazar(() => ServicioPaquetes.ExtraerMsiAsync(rutaZip, datosZip, default), "MSI duplicado bloqueado");
+            await Rechazar(() => ServicioPaquetes.ExtraerInstaladorAsync(rutaZip, datosZip, default), "MSI duplicado bloqueado");
             foreach (var categorias in new[] { new[] { "failure", "timeout" }, Array.Empty<string>(), new[] { "otra" } })
             {
                 var web = JsonSerializer.Serialize(new { url = $"https://www.virustotal.com/gui/file/{hash}/detection", hash, categorias, fecha = ahora.ToString("O") });

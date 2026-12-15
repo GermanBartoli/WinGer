@@ -6,7 +6,7 @@
 <p align="center"><strong>Actualizá Windows con información, a tu ritmo.</strong><br />WinGet · Microsoft Store · VirusTotal</p>
 
 <p align="center">
-  <a href="https://github.com/GermanBartoli/WinGer/releases"><img src="https://img.shields.io/badge/versi%C3%B3n-0.10.17-43dfbf?style=flat-square" alt="Versión 0.10.17" /></a>
+  <a href="https://github.com/GermanBartoli/WinGer/releases"><img src="https://img.shields.io/badge/versi%C3%B3n-0.10.18-43dfbf?style=flat-square" alt="Versión 0.10.18" /></a>
   <img src="https://img.shields.io/badge/Tecnolog%C3%ADa-C%23%20%2B%20.NET%2011-34465A?style=flat-square" alt="Tecnología · C# + .NET 11" />
   <img src="https://img.shields.io/badge/Windows-x64-0078D4?style=flat-square" alt="Windows x64" />
   <img src="https://img.shields.io/badge/interfaz-WinUI_3-102a43?style=flat-square" alt="WinUI 3" />
@@ -155,7 +155,7 @@ Los errores se muestran automáticamente con su motivo. Siempre podés volver a 
 <details>
 <summary><strong>Formatos y límites de instalación</strong></summary>
 
-- ZIP con un único MSI/WiX declarado en el manifiesto. WinGer consulta VirusTotal por el ZIP verificado y extrae solo el MSI indicado (hasta 1 GiB). Comprueba la firma y el SHA-256 del MSI antes de ejecutarlo.
+- ZIP con un único MSI/WiX o EXE declarado en el manifiesto. WinGer consulta VirusTotal por el ZIP verificado y extrae solo el instalador indicado (hasta 1 GiB). Comprueba la firma y el SHA-256 del instalador antes de ejecutarlo.
 - MSI/WiX y EXE/Inno/Nullsoft/Burn: WinGer comprueba los paquetes requeridos del manifiesto mediante WinGet, con su ID exacto y versión mínima cuando se declara. La comprobación se repite antes de instalar o quitar una versión anterior.
 - Las dependencias ya instaladas permiten continuar. Si falta un paquete, su versión no alcanza o no puede confirmarse, los detalles muestran su ID, versión mínima y motivo. No se descargan ni instalan componentes adicionales automáticamente. Las características de Windows y dependencias externas siguen requiriendo revisión manual.
 - Un bloque de dependencias vacío no impide actualizar. Los requisitos del instalador elegido prevalecen sobre los de la raíz del manifiesto.
