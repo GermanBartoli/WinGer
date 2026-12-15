@@ -10,6 +10,15 @@ static class PruebasDependencias
         var datos = Manifiestos.Leer(oleDb, "Editor.Prueba", "2");
         verificar(!datos.SinDependencias && datos.Requisitos.Paquetes.Count == 2, "OLE DB conserva los dos requisitos x86 y x64 del manifiesto");
         string Tabla(string id, string version) => $"Nombre                  Id                                  Versión\n------------------------------------------------------------------------------------\n{ "Prueba",-24}{id,-36}{version}\n";
+        var equipo = new Paquete { Id = "TeamViewer.TeamViewer", Nombre = "TeamViewer", Instalada = "15.82.6", Disponible = "15.84.8", Seleccionado = true };
+        foreach (var version in new[] { "15.82.6", "15.84.8.1", "15.84.8-beta", "Desconocido" })
+            verificar(!ServicioPaquetes.ConfirmarVersion(equipo, new(0, Tabla(equipo.Id, version))), "no confirma una versión diferente o desconocida: " + version);
+        verificar(!ServicioPaquetes.ConfirmarVersion(equipo, new(1, Tabla(equipo.Id, "15.84.8"))) &&
+            !ServicioPaquetes.ConfirmarVersion(equipo, new(0, Tabla("Otro.Editor", "15.84.8"))) &&
+            equipo.Seleccionado && !equipo.ActualizacionConfirmada, "un error u otro ID conservan la actualización pendiente");
+        verificar(ServicioPaquetes.ConfirmarVersion(equipo, new(0, Tabla(equipo.Id, "15.84.8.0"))) &&
+            equipo.ActualizacionConfirmada && !equipo.Seleccionado && equipo.Estado == "Actualizado · 15.84.8.0",
+            "TeamViewer confirma la versión instalada con cero final y sale de pendientes");
         var llamadas = new List<string>();
         Task<ResultadoProceso> Instalada(string id, CancellationToken token)
         { llamadas.Add(id); return Task.FromResult(new ResultadoProceso(0, Tabla(id, "14.52.37029.0"))); }

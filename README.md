@@ -6,7 +6,7 @@
 <p align="center"><strong>Actualizá Windows con información, a tu ritmo.</strong><br />WinGet · Microsoft Store · VirusTotal</p>
 
 <p align="center">
-  <a href="https://github.com/GermanBartoli/WinGer/releases"><img src="https://img.shields.io/badge/versi%C3%B3n-0.10.16-43dfbf?style=flat-square" alt="Versión 0.10.16" /></a>
+  <a href="https://github.com/GermanBartoli/WinGer/releases"><img src="https://img.shields.io/badge/versi%C3%B3n-0.10.17-43dfbf?style=flat-square" alt="Versión 0.10.17" /></a>
   <img src="https://img.shields.io/badge/Tecnolog%C3%ADa-C%23%20%2B%20.NET%2011-34465A?style=flat-square" alt="Tecnología · C# + .NET 11" />
   <img src="https://img.shields.io/badge/Windows-x64-0078D4?style=flat-square" alt="Windows x64" />
   <img src="https://img.shields.io/badge/interfaz-WinUI_3-102a43?style=flat-square" alt="WinUI 3" />
@@ -142,7 +142,7 @@ El estado principal de la tarjeta describe la **última operación**; las tres f
 
 ## Actualizar con advertencias claras
 
-1. WinGet descarga el instalador y el manifiesto de la versión seleccionada.
+1. WinGer consulta la versión instalada antes de descargar. Si coincide con la solicitada, retira la tarjeta sin reinstalar. Las versiones numéricas como 15.84.8 y 15.84.8.0 se consideran equivalentes. Si sigue pendiente, WinGet descarga el instalador y su manifiesto.
 2. WinGer calcula el SHA-256 del archivo real y lo compara con el manifiesto.
 3. Comprueba la firma digital y consulta el informe de VirusTotal.
 4. Antes de ejecutar, vuelve a verificar el hash, la firma y el informe mediante vt-cli.

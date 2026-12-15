@@ -123,6 +123,13 @@ public sealed partial class MainWindow
     }
     private async Task<(bool Confirmada, string Mensaje)> ActualizarUno(Paquete paquete, string clave, bool lote, bool permitirReemplazo, CancellationToken token)
     {
+        Modelo.Estado = $"Comprobando la versión instalada de {paquete.Nombre}…";
+        if (await Gestor.ConfirmarVersionAsync(paquete, token))
+        {
+            RetirarActualizado(paquete);
+            return (true, paquete.Estado + " · ya estaba instalado");
+        }
+        Modelo.Estado = $"Actualizando {paquete.Nombre}";
         if (!PoliticaInstalacion.PuedeInstalar(paquete.Descarga, DateTimeOffset.UtcNow))
             await Gestor.AnalizarAsync(paquete, clave, token);
         var aceptarFirma = false;
@@ -137,14 +144,15 @@ public sealed partial class MainWindow
         if (paquete.Descarga?.DesinstalarAnterior == true && !permitirReemplazo)
             return (false, "Omitida porque requiere reemplazar la versión anterior.");
         await Gestor.ActualizarAsync(paquete, clave, token, aceptarFirma, permitirReemplazo);
-        if (paquete.ActualizacionConfirmada)
-        {
-            almacen.RegistrarActualizacion(paquete);
-            paquetes.Remove(paquete);
-            FiltrarPaquetes();
-            GuardarCache();
-        }
+        if (paquete.ActualizacionConfirmada) RetirarActualizado(paquete);
         return (paquete.ActualizacionConfirmada, paquete.Estado);
+    }
+    private void RetirarActualizado(Paquete paquete)
+    {
+        almacen.RegistrarActualizacion(paquete);
+        paquetes.Remove(paquete);
+        FiltrarPaquetes();
+        GuardarCache();
     }
     private async Task<bool> MostrarMensajePaquete(Paquete paquete, string motivo, bool puedeContinuar)
     {

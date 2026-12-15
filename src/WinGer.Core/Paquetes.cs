@@ -7,6 +7,7 @@ using System.Text.RegularExpressions;
 using YamlDotNet.RepresentationModel;
 
 [assembly: InternalsVisibleTo("WinGer.Pruebas")]
+[assembly: InternalsVisibleTo("WinGer")]
 
 namespace WinGer.Core;
 
@@ -326,6 +327,29 @@ public sealed class ServicioPaquetes(EjecutorProcesos procesos, ServicioVirusTot
             throw new InvalidOperationException($"La desinstalación previa terminó con código {desinstalador.ExitCode}. No se ejecutó el nuevo instalador; comprobá si la aplicación sigue instalada o requiere reiniciar.");
         paquete.Detalle += "\n\nWinGet quitó la versión anterior. Si la instalación nueva falla, el instalador verificado sigue disponible en: " + descarga.Ruta;
     }
+    internal static bool ConfirmarVersion(Paquete paquete, ResultadoProceso consulta)
+    {
+        if (consulta.Codigo != 0 || string.IsNullOrWhiteSpace(paquete.Disponible)) return false;
+        var actual = TablaWinGet.Leer(consulta.Salida, false)
+            .FirstOrDefault(p => p.Id.Equals(paquete.Id, StringComparison.OrdinalIgnoreCase))?.Instalada;
+        // Exigir equivalencia en ambos sentidos permite ceros finales sin confundir versiones distintas.
+        if (actual is null || !DependenciasInstalacion.CumpleVersion(actual, paquete.Disponible) ||
+            !DependenciasInstalacion.CumpleVersion(paquete.Disponible, actual)) return false;
+        paquete.Nivel = "verde";
+        paquete.Estado = "Actualizado · " + actual;
+        paquete.Seleccionado = false;
+        paquete.Descarga = null;
+        return true;
+    }
+
+    internal async Task<bool> ConfirmarVersionAsync(Paquete paquete, CancellationToken token)
+    {
+        var consulta = await procesos.EjecutarAsync("winget.exe",
+            ["list", "--id", paquete.Id, "--exact", "--source", "winget", "--disable-interactivity"],
+            token, tiempoEspera: TimeSpan.FromSeconds(30));
+        return ConfirmarVersion(paquete, consulta);
+    }
+
     public async Task ActualizarAsync(Paquete paquete, string clave, CancellationToken token, bool aceptarAdvertenciaFirma = false, bool aceptarDesinstalacion = false)
     {
         var descarga = paquete.Descarga;
@@ -386,11 +410,9 @@ public sealed class ServicioPaquetes(EjecutorProcesos procesos, ServicioVirusTot
                 await instalador.WaitForExitAsync(CancellationToken.None);
                 if (instalador.ExitCode is not (0 or 3010)) throw new InvalidOperationException($"El instalador terminó con código {instalador.ExitCode}.");
             }
-            var comprobacion = await procesos.EjecutarAsync("winget.exe", ["list", "--id", paquete.Id, "--exact", "--source", "winget", "--disable-interactivity"], CancellationToken.None);
-            var instalado = TablaWinGet.Leer(comprobacion.Salida, false).FirstOrDefault(p => p.Id == paquete.Id);
-            if (comprobacion.Codigo != 0 || instalado?.Instalada != paquete.Disponible)
+            paquete.Estado = "Confirmando versión instalada…";
+            if (!await ConfirmarVersionAsync(paquete, CancellationToken.None))
             { paquete.Nivel = "amarillo"; paquete.Estado = "Instalador finalizado · versión pendiente de confirmar"; }
-            else { paquete.Nivel = "verde"; paquete.Estado = "Actualizado · " + instalado.Instalada; paquete.Seleccionado = false; }
             if (aceptarAdvertenciaFirma)
             {
                 paquete.Nivel = "amarillo";
