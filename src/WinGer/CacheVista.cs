@@ -56,10 +56,6 @@ public sealed partial class MainWindow
     }
     private void MostrarOpcionesCache()
     {
-        var modo = new ComboBox { Header = "Consultar VirusTotal al buscar actualizaciones", Width = 300,
-            ItemsSource = new[] { "VTAI", "Web experimental", "Desactivado" }, SelectedItem = configuracion.ConsultaAutomatica };
-        modo.SelectionChanged += (_, _) => GuardarAjuste(() => configuracion.ConsultaAutomatica = modo.SelectedItem?.ToString() ?? "Desactivado");
-        Contenido.Children.Add(modo);
         Contenido.Children.Add(Texto("VTAI usa una conexión propia de WinGer, sin clave clásica. La web experimental lee el informe visible y puede requerir intervención. Ninguna opción sube instaladores."));
         Contenido.Children.Add(Boton("Iniciar sesión en VirusTotal / Mi cuenta web", () => Ejecutar("Cuenta web de VirusTotal", AbrirCuentaVirusTotal)));
         Contenido.Children.Add(Texto("Ingresá tu usuario y contraseña en la página oficial. La sesión del navegador se comparte con Leer Web y se conserva entre aperturas mientras VirusTotal la mantenga vigente. Desde allí podés cerrar sesión o cambiar de cuenta."));

@@ -41,6 +41,7 @@ public sealed partial class MainWindow : Window
         virus = new(new HttpClient { Timeout = TimeSpan.FromSeconds(60) }, almacen);
         RestaurarCache();
         InitializeComponent();
+        VersionWinGer.Text = $"WinGer · Vista previa {typeof(MainWindow).Assembly.GetName().Version?.ToString(3)}";
         AppWindow.Resize(new Windows.Graphics.SizeInt32(1180, 800));
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "WinGer.ico"));
         bandeja = new BandejaSistema(this, Salir);
@@ -168,7 +169,7 @@ public sealed partial class MainWindow : Window
     }
     private void MostrarActualizaciones()
     {
-        Encabezado("Tus actualizaciones", "Buscá actualizaciones y consultá sus hashes automáticamente con VTAI, sin clave clásica. Podés elegir lectura web experimental en Configuración.");
+        Encabezado("Tus actualizaciones", "La búsqueda solo consulta WinGet. Para renovar los informes guardados, usá los botones de API, VTAI o Leer Web.");
         var acciones = new PanelAjustable();
         acciones.Children.Add(Boton("Buscar actualizaciones", BuscarPaquetes));
         var actualizar = Boton("Actualizar programas seleccionados", () => ActualizarGrupo(paquetes.Where(p => p.Seleccionado).ToArray()));

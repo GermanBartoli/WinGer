@@ -2,8 +2,8 @@
 
 1. Descargá el ZIP **win-x64** desde [Releases](https://github.com/GermanBartoli/WinGer/releases).
 2. Extraé **todo el contenido** en una carpeta permanente y abrí `WinGer.exe`. La distribución incluye .NET y Windows App SDK.
-3. En **Configuración**, elegí cómo consultar al buscar actualizaciones: **VTAI**, **Web experimental** o **Desactivado**.
-4. Pulsá **Buscar actualizaciones**. Cada tarjeta muestra el programa, sus versiones y los resultados por fuente.
+3. Pulsá **Buscar actualizaciones**. WinGer solo consulta WinGet y conserva los informes guardados cuando coinciden las versiones.
+4. Para renovar informes, seleccioná los programas y elegí **Consultar API**, **Consultar VTAI** o **Leer Web**.
 5. Al pulsar **Actualizar** o **Actualizar programas seleccionados**, WinGer verifica los instaladores e inicia la actualización sin pedir otra confirmación general. Las advertencias y los errores aparecen en pantalla.
 6. Podés pulsar **Actualizar** en otras tarjetas mientras se instala un programa. WinGer muestra la posición en la cola y procesa los programas de a uno, en orden y sin duplicados. **Cancelar** solicita detener la operación actual y vacía la cola.
 

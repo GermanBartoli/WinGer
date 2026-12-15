@@ -34,7 +34,6 @@ public sealed partial class MainWindow
         VincularPaquetes();
         FiltrarPaquetes();
         GuardarCache();
-        await ConsultarAutomaticamente(token);
     });
     private Task AnalizarGrupo(Paquete[] seleccion) => Ejecutar("Análisis de instaladores", async token =>
     {

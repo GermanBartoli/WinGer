@@ -189,7 +189,7 @@ public sealed class Configuracion
     public bool MinimizarAlCerrar { get; set; }
     public bool CerrarWinGerAlOptimizar { get; set; }
     public bool CerrarConsolaReparacion { get; set; }
-    public string ConsultaAutomatica { get; set; } = "VTAI";
+    public string ConsultaAutomatica { get; set; } = "Desactivado"; // Compatibilidad con copias anteriores.
     public string Tema { get; set; } = "Predeterminado";
 }
 

@@ -6,7 +6,7 @@
 <p align="center"><strong>Actualizá Windows con información, a tu ritmo.</strong><br />WinGet · Microsoft Store · VirusTotal</p>
 
 <p align="center">
-  <a href="https://github.com/GermanBartoli/WinGer/releases"><img src="https://img.shields.io/badge/versi%C3%B3n-0.10.14-43dfbf?style=flat-square" alt="Versión 0.10.14" /></a>
+  <a href="https://github.com/GermanBartoli/WinGer/releases"><img src="https://img.shields.io/badge/versi%C3%B3n-0.10.15-43dfbf?style=flat-square" alt="Versión 0.10.15" /></a>
   <img src="https://img.shields.io/badge/Tecnolog%C3%ADa-C%23%20%2B%20.NET%2011-34465A?style=flat-square" alt="Tecnología · C# + .NET 11" />
   <img src="https://img.shields.io/badge/Windows-x64-0078D4?style=flat-square" alt="Windows x64" />
   <img src="https://img.shields.io/badge/interfaz-WinUI_3-102a43?style=flat-square" alt="WinUI 3" />
@@ -56,8 +56,8 @@ Para usar la versión portable, extraé la carpeta completa **App** y abrí **Ap
 
 **Firma e integridad.** El asistente comprueba la huella SHA-256 de cada archivo de la carpeta App antes de copiarlo. El ejecutable del asistente se distribuye sin firma Authenticode. Windows puede mostrar «Editor desconocido». Descargá el ZIP desde la release oficial. El SHA-256 publicado permite comprobar que recibiste exactamente ese archivo. Una firma de editor permite verificar además quién lo publicó.
 
-1. En **Configuración**, elegí cómo consultar al buscar actualizaciones: **VTAI**, **Web experimental** o **Desactivado**.
-2. Pulsá **Buscar actualizaciones**. Cada tarjeta muestra el programa, sus versiones y los resultados por fuente.
+1. Pulsá **Buscar actualizaciones**. WinGer solo consulta WinGet y conserva los informes guardados cuando coinciden las versiones.
+2. Para renovar informes, seleccioná los programas y elegí **Consultar API**, **Consultar VTAI** o **Leer Web**.
 3. Al pulsar **Actualizar** o **Actualizar programas seleccionados**, WinGer verifica los instaladores e inicia la actualización sin pedir otra confirmación general. Las advertencias y los errores aparecen en pantalla.
 4. Podés pulsar **Actualizar** en otras tarjetas mientras se instala un programa. WinGer muestra la posición en la cola y procesa los programas de a uno, en orden y sin duplicados. **Cancelar** solicita detener la operación actual y vacía la cola.
 
@@ -99,12 +99,12 @@ Fuentes: [estado de Defender](https://learn.microsoft.com/powershell/module/defe
 
 ## Qué conviene consultar
 
-**La recomendación para WinGer:** VTAI para revisar automáticamente la lista, Web para inspeccionar detalles a mano y API/vt-cli para el flujo de actualización verificada.
+**La recomendación para WinGer:** VTAI para revisar las aplicaciones seleccionadas, Web para inspeccionar detalles a mano y API/vt-cli para el flujo de actualización verificada.
 
 | Opción | Para qué sirve | Acceso y límites | En WinGer |
 | --- | --- | --- | --- |
 | **API / vt-cli** | Respuestas estructuradas y comprobación del hash antes de instalar. | Usan la misma clave clásica y su cuota. vt-cli no agrega otro motor antivirus. | **Consultar API** actualiza esta fila; al instalar, vt-cli revalida el informe y queda identificado en los detalles. |
-| **VTAI** | Consultar automáticamente reputación sin configurar una clave clásica. | Token propio reutilizable y cuotas propias; no es ilimitado ni un antivirus independiente. | Se elige en Configuración. Conserva su resultado en una fila separada. |
+| **VTAI** | Consultar la reputación sin configurar una clave clásica. | Token propio reutilizable y cuotas propias; no es ilimitado ni un antivirus independiente. | Usá **Consultar VTAI**. Conserva su resultado en una fila separada. |
 | **Web** | Revisar manualmente motores, fechas y detalles del informe. | Abrir la página no utiliza tu clave API; la web puede pedir verificaciones. | **Ver web** solo abre el informe. **Leer web · experimental** intenta importar la evidencia visible y actualiza la fila Web. |
 
 La [API pública](https://docs.virustotal.com/docs/difference-public-private) publica un límite de cuatro interacciones por minuto. [vt-cli](https://virustotal.github.io/vt-cli/) utiliza una clave de esa API. [VTAI](https://docs.virustotal.com/docs/vtai-overview) ofrece acceso mediante su propia conexión y cuotas. Son vías de acceso a VirusTotal: no conviene contar tres consultas como tres análisis independientes.
@@ -221,7 +221,7 @@ Consultar un hash no sube el archivo. Las subidas desde el centro VirusTotal req
 ## Novedades de 0.3.8
 
 - Consulta VTAI individual en cada tarjeta.
-- Las consultas manuales API y VTAI omiten la caché; las automáticas la conservan.
+- Las consultas manuales API y VTAI omiten la caché.
 - Tarjetas de altura flexible y barras de botones que se ajustan al ancho disponible.
 
 ## Novedades de 0.3.7

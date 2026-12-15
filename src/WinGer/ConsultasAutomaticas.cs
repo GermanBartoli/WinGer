@@ -35,42 +35,6 @@ public sealed partial class MainWindow
         paquete.Nivel = informe is { Maliciosos: > 0 } or { Sospechosos: > 0 } ? "rojo" : PoliticaInstalacion.InformeAprobado(informe, DateTimeOffset.UtcNow) ? "verde" : "amarillo";
         paquete.Estado = informe is null ? "VTAI · sin informe" : $"VTAI · {informe.Maliciosos} detecciones · {informe.Sospechosos} sospechas";
     }
-    private async Task ConsultarAutomaticamente(CancellationToken token)
-    {
-        if (configuracion.ConsultaAutomatica == "Desactivado" || paquetes.Count == 0) return;
-        var modo = configuracion.ConsultaAutomatica;
-        var credencial = modo == "VTAI" ? await ObtenerTokenVtai(token) : "";
-        var pendientes = 0;
-        var omitirWeb = false;
-        foreach (var paquete in paquetes)
-        {
-            token.ThrowIfCancellationRequested();
-            Modelo.Estado = "Consultando " + modo + " · " + paquete.Nombre;
-            try
-            {
-                if (modo == "Web experimental")
-                {
-                    if (omitirWeb) MarcarWebPendiente(paquete);
-                    else omitirWeb = !await ConsultarWeb(paquete, token, haySiguiente: paquete != paquetes[^1]);
-                }
-                else
-                {
-                    await ConsultarVtai(paquete, credencial, token);
-                }
-            }
-            catch (OperationCanceledException) { throw; }
-            catch (Exception error)
-            {
-                paquete.RegistrarErrorConsulta(modo == "VTAI" ? "VTAI" : "Web", error.Message);
-                paquete.Nivel = "amarillo"; paquete.Estado = modo + " · pendiente"; paquete.Detalle = error.Message;
-                pendientes++;
-                // Detener la cola ante límites o errores del servicio, sin recurrir a la web para eludir cuotas.
-                if (modo == "VTAI" && error is InvalidOperationException && error.Message.StartsWith("VTAI")) throw;
-            }
-            finally { GuardarCache(); }
-        }
-        if (pendientes > 0) throw new InvalidOperationException($"Búsqueda guardada; {pendientes} consultas pendientes. Revisá los detalles.");
-    }
     private Task ConsultarFuentesSeleccion(string[] fuentes, bool soloApiFaltantes = false) => Ejecutar("Consulta de resultados seleccionados", async token =>
     {
         var seleccion = paquetes.Where(p => p.Seleccionado).ToArray();
