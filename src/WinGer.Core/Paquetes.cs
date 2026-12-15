@@ -6,6 +6,8 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using YamlDotNet.RepresentationModel;
 
+[assembly: InternalsVisibleTo("WinGer.Pruebas")]
+
 namespace WinGer.Core;
 
 public sealed partial class Paquete : INotifyPropertyChanged
@@ -85,6 +87,7 @@ public sealed record DescargaVerificada(string Ruta, string Hash, string Tipo, s
 {
     public bool DesinstalarAnterior { get; init; }
     public RequisitosInstalacion Requisitos { get; init; } = new([], []);
+    internal string? HashMsi { get; init; }
     public string DetalleDependencias { get; init; } = "";
 }
 
@@ -123,6 +126,7 @@ public sealed record DatosManifiesto(string Hash, string Tipo, string Ambito, bo
 {
     public bool DesinstalarAnterior { get; init; }
     public RequisitosInstalacion Requisitos { get; init; } = new([], []);
+    internal string? MsiInterno { get; init; }
 }
 
 public static class Manifiestos
@@ -141,13 +145,28 @@ public static class Manifiestos
         var hash = Hashes.Validar(Texto(instalador, "InstallerSha256"));
         if (hash.Length != 64) throw new InvalidOperationException("El manifiesto requiere SHA-256.");
         var tipo = Texto(instalador, "InstallerType"); if (tipo == "") tipo = Texto(raiz, "InstallerType");
+        string? msiInterno = null;
+        if (tipo == "zip")
+        {
+            var anidado = Texto(instalador, "NestedInstallerType");
+            if (anidado == "") anidado = Texto(raiz, "NestedInstallerType");
+            var archivos = Nodo(instalador, "NestedInstallerFiles") ?? Nodo(raiz, "NestedInstallerFiles");
+            if (anidado is "wix" or "msi" && archivos is YamlSequenceNode { Children.Count: 1 } listaInterna &&
+                listaInterna.Children[0] is YamlMappingNode archivo)
+            {
+                msiInterno = Texto(archivo, "RelativeFilePath").Replace('\\', '/');
+                if (!msiInterno.EndsWith(".msi", StringComparison.OrdinalIgnoreCase) ||
+                    msiInterno.Contains(':') || msiInterno.Split('/').Any(parte => parte is "" or "." or ".."))
+                    throw new InvalidOperationException("Ruta del MSI interno no válida.");
+            }
+        }
         var ambito = Texto(instalador, "Scope"); if (ambito == "") ambito = Texto(raiz, "Scope");
         // Windows valida las dependencias ya instaladas de MSIX; no se descargan otras automáticamente.
         var requisitos = RequisitosInstalacion.Leer(Nodo(instalador, "Dependencies") ?? Nodo(raiz, "Dependencies"));
         var sinDependencias = tipo is "msix" or "appx" || requisitos.Vacio;
         var comportamiento = Texto(instalador, "UpgradeBehavior");
         if (comportamiento == "") comportamiento = Texto(raiz, "UpgradeBehavior");
-        return new(hash, tipo, ambito, sinDependencias) { DesinstalarAnterior = comportamiento == "uninstallPrevious", Requisitos = requisitos };
+        return new(hash, tipo, ambito, sinDependencias) { MsiInterno = msiInterno, DesinstalarAnterior = comportamiento == "uninstallPrevious", Requisitos = requisitos };
     }
 }
 
@@ -220,13 +239,22 @@ public sealed class ServicioPaquetes(EjecutorProcesos procesos, ServicioVirusTot
             var (ruta, hash, datos) = await DescargarVerificadoAsync(paquete, token);
             paquete.HashPublicado = hash;
             paquete.Estado = "Verificando firma y VirusTotal…";
+            string? hashMsi = null;
+            var tipo = datos.Tipo;
+            if (datos.MsiInterno is not null)
+            {
+                (ruta, hashMsi) = await ExtraerMsiAsync(ruta, datos, token);
+                tipo = "msi";
+            }
             var firma = await FirmaAsync(ruta, token);
             var informe = await ConsultarApiAsync(paquete, hash, clave, token);
             var dependencias = datos.Tipo is "msix" or "appx" ? new ComprobacionDependencias(true, "Windows comprobará las dependencias instaladas.") : await ComprobarDependenciasAsync(datos.Requisitos, token);
-            var descarga = new DescargaVerificada(ruta, hash, datos.Tipo, datos.Ambito, dependencias.Cumplidas, firma, informe, DateTimeOffset.UtcNow)
-            { DesinstalarAnterior = datos.DesinstalarAnterior, Requisitos = datos.Requisitos, DetalleDependencias = dependencias.Detalle };
+            var descarga = new DescargaVerificada(ruta, hash, tipo, datos.Ambito, dependencias.Cumplidas, firma, informe, DateTimeOffset.UtcNow)
+            { HashMsi = hashMsi, DesinstalarAnterior = datos.DesinstalarAnterior, Requisitos = datos.Requisitos, DetalleDependencias = dependencias.Detalle };
             paquete.Descarga = descarga;
-            paquete.Detalle = $"SHA-256: {hash}\nFirma: {firma}\nInstalador: {datos.Tipo}\nDependencias: {dependencias.Detalle}\nDesinstalación previa: {(datos.DesinstalarAnterior ? "requiere confirmación antes de quitar la versión instalada" : "no requerida")}\n\n{informe?.Resumen ?? "Sin informe en VirusTotal. No se subió el archivo."}\n\nArchivo: {ruta}";
+            var huellas = hashMsi is null ? $"SHA-256: {hash}" :
+                $"SHA-256 del ZIP (WinGet y VirusTotal): {hash}\nMSI interno: {datos.MsiInterno}\nSHA-256 del MSI: {hashMsi}";
+            paquete.Detalle = $"{huellas}\nFirma: {firma}\nInstalador: {tipo}\nDependencias: {dependencias.Detalle}\nDesinstalación previa: {(datos.DesinstalarAnterior ? "requiere confirmación antes de quitar la versión instalada" : "no requerida")}\n\n{informe?.Resumen ?? "Sin informe en VirusTotal. No se subió el archivo."}\n\nArchivo: {ruta}";
             if (informe is { Maliciosos: > 0 } or { Sospechosos: > 0 } || firma is "HashMismatch" or "NotTrusted")
             { paquete.Nivel = "rojo"; paquete.Estado = "Bloqueado · detecciones o firma inválida"; }
             else if (PoliticaInstalacion.PuedeInstalar(descarga, DateTimeOffset.UtcNow))
@@ -241,6 +269,28 @@ public sealed class ServicioPaquetes(EjecutorProcesos procesos, ServicioVirusTot
             paquete.Detalle = error.Message;
             throw;
         }
+    }
+    internal static async Task<(string Ruta, string Hash)> ExtraerMsiAsync(string ruta, DatosManifiesto datos, CancellationToken token)
+    {
+        if (datos.MsiInterno is null || !ruta.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Se requiere un ZIP con un único MSI declarado.");
+        await using var origen = File.OpenRead(ruta);
+        if (!Convert.ToHexString(await SHA256.HashDataAsync(origen, token)).Equals(datos.Hash, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("El ZIP cambió antes de la extracción.");
+        origen.Position = 0;
+        using var zip = new System.IO.Compression.ZipArchive(origen);
+        var archivos = zip.Entries.Where(e => e.FullName.Replace('\\', '/').Equals(datos.MsiInterno, StringComparison.OrdinalIgnoreCase)).Take(2).ToArray();
+        if (archivos.Length != 1 || archivos[0].Length is <= 0 or > 1073741824)
+            throw new InvalidOperationException("El MSI declarado falta, está duplicado, está vacío o supera 1 GiB.");
+
+        // Ninguna ruta del ZIP se utiliza como destino en el disco.
+        var destino = Path.Combine(Path.GetDirectoryName(ruta)!, "instalador.msi");
+        await using var entrada = archivos[0].Open();
+        await using var salida = new FileStream(destino, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None);
+        await entrada.CopyToAsync(salida, token);
+        if (salida.Length != archivos[0].Length) throw new InvalidOperationException("El MSI extraído está incompleto.");
+        salida.Position = 0;
+        return (destino, Convert.ToHexStringLower(await SHA256.HashDataAsync(salida, token)));
     }
     public async Task<string> FirmaAsync(string ruta, CancellationToken token)
     {
@@ -287,8 +337,9 @@ public sealed class ServicioPaquetes(EjecutorProcesos procesos, ServicioVirusTot
         try
         {
             await using var bloqueo = new FileStream(descarga!.Ruta, FileMode.Open, FileAccess.Read, FileShare.Read);
-            var hash = Convert.ToHexString(await SHA256.HashDataAsync(bloqueo, token)).ToLowerInvariant();
-            if (hash != descarga.Hash) throw new InvalidOperationException("El archivo cambió después del análisis. No se ejecutó.");
+            var hash = descarga.Hash;
+            var hashArchivo = Convert.ToHexStringLower(await SHA256.HashDataAsync(bloqueo, token));
+            if (hashArchivo != (descarga.HashMsi ?? hash)) throw new InvalidOperationException("El archivo cambió después del análisis. No se ejecutó.");
             var firmaActual = await FirmaAsync(descarga.Ruta, token);
             if (firmaActual != "Valid" && !(aceptarAdvertenciaFirma && firmaActual == descarga.Firma && PoliticaInstalacion.FirmaConAdvertencia(firmaActual)))
                 throw new InvalidOperationException("La firma cambió o no permite continuar: " + firmaActual);
