@@ -19,7 +19,7 @@ public sealed partial class MainWindow
             var registro = almacen.LeerHistorial().FirstOrDefault(e => e.Operacion == "Actualización · " + completado.Id && e.Resultado.StartsWith("Actualizado · "));
             if (registro is not null) almacen.RegistrarActualizacion(completado, registro.Fecha);
         }
-        paquetes.AddRange(cache.Paquetes.Where(p => !p.ActualizacionConfirmada));
+        paquetes.AddRange(cache.Paquetes.Where(p => !p.ActualizacionConfirmada && !p.EsAvisoDelInstaladorGoogle));
         var informesApi = almacen.LeerInformes();
         var informesVtai = almacen.LeerInformesVtai();
         foreach (var p in paquetes)

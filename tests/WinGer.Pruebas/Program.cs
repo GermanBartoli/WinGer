@@ -132,6 +132,16 @@ var tabla = "Nombre                  Id                  Versión       Disponib
     "Versión desconocida     Otro.Editor         Unknown       3.0           winget\n" +
     "Paquete truncado        Otro.Paqu…          1.0           2.0           winget\n";
 var paquetes = TablaWinGet.Leer(tabla);
+var juegos = "Google Play Games       Google.PlayGames    26.12.154.0   160.0.8193.0  winget\n";
+var clienteGoogle = TablaWinGet.Leer(tabla + juegos, false).Single(p => p.Id == "Google.PlayGames");
+Verificar(clienteGoogle.Instalada == "26.12.154.0" && clienteGoogle.EsAvisoDelInstaladorGoogle && !clienteGoogle.ActualizacionConfirmada,
+    "se conserva la versión instalada de Play Games sin registrar una actualización ficticia");
+Verificar(TablaWinGet.Leer(tabla + juegos).Single().Id == "Editor.Prueba",
+    "la versión del instalador de Google se omite solo en la lista de pendientes");
+Verificar(TablaWinGet.Leer(tabla + juegos.Replace("160.0.8193.0", "26.12.155.0")).Count == 2 &&
+    TablaWinGet.Leer(tabla + juegos.Replace("Google.PlayGames", "OtroId.PlayGames")).Count == 2 &&
+    TablaWinGet.Leer(tabla + juegos.Replace("26.12.154.0", "26.11.100.0")).Count == 2,
+    "se conservan nuevas ofertas, otros paquetes y clientes anteriores de Play Games");
 Verificar(TablaWinGet.LeerHashPublicado("  Instalador SHA256: " + hash) == hash, "hash previo a la descarga desde WinGet en español");
 Verificar(TablaWinGet.LeerHashPublicado("  Installer SHA256: " + hash) == hash, "hash previo a la descarga desde WinGet en inglés");
 await Rechazar(() => { TablaWinGet.LeerHashPublicado("Sin hash publicado"); return Task.CompletedTask; }, "no se inventa el hash si falta en WinGet");

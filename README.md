@@ -6,7 +6,7 @@
 <p align="center"><strong>Actualizá Windows con información, a tu ritmo.</strong><br />WinGet · Microsoft Store · VirusTotal</p>
 
 <p align="center">
-  <a href="https://github.com/GermanBartoli/WinGer/releases"><img src="https://img.shields.io/badge/versi%C3%B3n-0.10.18-43dfbf?style=flat-square" alt="Versión 0.10.18" /></a>
+  <a href="https://github.com/GermanBartoli/WinGer/releases"><img src="https://img.shields.io/badge/versi%C3%B3n-0.10.19-43dfbf?style=flat-square" alt="Versión 0.10.19" /></a>
   <img src="https://img.shields.io/badge/Tecnolog%C3%ADa-C%23%20%2B%20.NET%2011-34465A?style=flat-square" alt="Tecnología · C# + .NET 11" />
   <img src="https://img.shields.io/badge/Windows-x64-0078D4?style=flat-square" alt="Windows x64" />
   <img src="https://img.shields.io/badge/interfaz-WinUI_3-102a43?style=flat-square" alt="WinUI 3" />
@@ -82,6 +82,8 @@ En **Reparar PC → Solución de problemas** podés abrir AMD Adrenalin, revisar
 ## Historial y aplicaciones pendientes
 
 Las actualizaciones confirmadas por WinGet salen del listado sin desmarcar las demás. La barra inferior muestra cuántas aplicaciones quedan pendientes. Las tarjetas usan los iconos locales de Windows, con un icono genérico cuando no hay uno disponible.
+
+Para **Google Play Games** desde la versión 26.12.154.0, WinGer descarta el aviso 160.0.8193.0 al buscar y al restaurar la sesión. Ese número corresponde al instalador de Google. Las demás ofertas siguen visibles y el descarte no registra una instalación en el historial.
 
 **Historial de mis actualizaciones** muestra fecha y versiones; **Registro de operaciones** conserva la vista anterior. Los informes de más de 30 días indican **Análisis antiguo · más de 30 días**.
 

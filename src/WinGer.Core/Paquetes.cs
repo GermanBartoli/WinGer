@@ -17,6 +17,12 @@ public sealed partial class Paquete : INotifyPropertyChanged
     public required string Id { get; init; }
     public required string Instalada { get; init; }
     public required string Disponible { get; init; }
+    // WinGet publicó la versión de UpdaterSetup.exe en lugar de la del cliente de Google Play Games.
+    internal bool EsAvisoDelInstaladorGoogle =>
+        string.Equals(Id, "Google.PlayGames", StringComparison.OrdinalIgnoreCase) &&
+        Disponible == "160.0.8193.0" &&
+        Version.TryParse(Instalada, out var version) && version >= new Version(26, 12, 154, 0);
+
     private bool seleccionado;
     private string estado = "Sin analizar";
     private string nivel = "gris";
@@ -77,7 +83,9 @@ public static class TablaWinGet
             var nueva = disponible >= 0 && linea.Length > disponible ? Cortar(disponible, finDisponible) : "";
             if (actual is "Unknown" or "Desconocido" || string.IsNullOrWhiteSpace(actual) || nueva.Contains('…')) continue;
             if (soloActualizaciones && string.IsNullOrWhiteSpace(nueva)) continue;
-            if (!paquetes.Any(p => p.Id == identificador)) paquetes.Add(new() { Nombre = linea[..id].Trim(), Id = identificador, Instalada = actual, Disponible = nueva });
+            var paquete = new Paquete { Nombre = linea[..id].Trim(), Id = identificador, Instalada = actual, Disponible = nueva };
+            if (soloActualizaciones && paquete.EsAvisoDelInstaladorGoogle) continue;
+            if (!paquetes.Any(p => p.Id == identificador)) paquetes.Add(paquete);
         }
         return paquetes;
     }
