@@ -22,6 +22,7 @@ static class PruebasCatalogo
         foreach (var comando in ComandosReparacion.Todos)
         {
             var inicio = ComandosReparacion.CrearInicio(comando);
+            verificar(inicio.WorkingDirectory == Environment.SystemDirectory, "PowerShell compila fuera de la carpeta de DLL de WinGer: " + comando.Nombre);
             var script = Encoding.Unicode.GetString(Convert.FromBase64String(inicio.ArgumentList.Last()));
             verificar(Path.IsPathFullyQualified(inicio.FileName) && inicio.UseShellExecute && inicio.Verb == (comando.Administrador ? "runas" : "open"), "lanzador usa ruta del sistema y elevación prevista: " + comando.Nombre);
             verificar(script.Contains(comando.Argumentos) && script.Contains(comando == ComandosReparacion.Camara ? "$codigo = $LASTEXITCODE" : "proceso.ExitCode") && script.Contains("Read-Host"), "consola conserva resultado y código: " + comando.Nombre);
