@@ -166,7 +166,7 @@ public sealed partial class MainWindow
                 detalle.Children.Add(Texto(resultado.Mensaje));
                 detalle.Children.Add(Texto("Resultado guardado de la última ejecución en WinGer."));
                 detalle.Children.Add(new TextBlock { Text = resultado.Salida, TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true, FontFamily = new Microsoft.UI.Xaml.Media.FontFamily("Consolas") });
-                var dialogo = new ContentDialog { XamlRoot = Raiz.XamlRoot, Title = comando.Nombre, PrimaryButtonText = "Copiar todo", CloseButtonText = "Cerrar", Content = new ScrollViewer { MaxHeight = Math.Max(200, Raiz.ActualHeight - 230), Content = detalle }, HorizontalContentAlignment = HorizontalAlignment.Stretch };
+                var dialogo = new DialogoAccion { XamlRoot = Raiz.XamlRoot, Title = comando.Nombre, PrimaryButtonText = "Copiar todo", CloseButtonText = "Cerrar", Content = new ScrollViewer { MaxHeight = Math.Max(200, Raiz.ActualHeight - 230), Content = detalle }, HorizontalContentAlignment = HorizontalAlignment.Stretch };
                 dialogo.PrimaryButtonClick += (_, args) =>
                 {
                     args.Cancel = true;
@@ -194,9 +194,9 @@ public sealed partial class MainWindow
     {
         if (reparacionEnCurso || Modelo.Ocupado) { Modelo.Estado = "Esperá a que termine la operación actual."; return; }
         if (!ComandosReparacion.EsConocido(comando)) throw new InvalidOperationException("Comando no reconocido.");
-        var confirmacion = new ContentDialog { XamlRoot = Raiz.XamlRoot, Title = comando.Nombre,
+        var confirmacion = new DialogoAccion { XamlRoot = Raiz.XamlRoot, Title = comando.Nombre,
             Content = comando.Descripcion + "\n\n" + (comando == ComandosReparacion.Camara ? "pnputil /restart-device <cámara seleccionada>" : comando.Comando) + "\n\nLa consola mostrará el resultado. No cierres la consola durante una reparación.",
-            PrimaryButtonText = "Ejecutar", CloseButtonText = "Cancelar", DefaultButton = ContentDialogButton.Close };
+            PrimaryButtonText = "Ejecutar", CloseButtonText = "Cancelar" };
         if (await confirmacion.ShowAsync() != ContentDialogResult.Primary) return;
         if (reparacionEnCurso || Modelo.Ocupado) return;
         reparacionEnCurso = true;

@@ -303,9 +303,9 @@ public sealed partial class LimpiezaVista : UserControl
             ? string.Join("\n", elegidos.SelectMany(g => g.Archivos).Select(a => a.Ruta))
             : string.Join("\n", elegidos.Select(g => g.Categoria.Nombre));
         string conteo = cantidad == 1 ? "1 archivo" : $"{cantidad:N0} archivos";
-        var dialogo = new ContentDialog { XamlRoot = XamlRoot, RequestedTheme = ActualTheme,
+        var dialogo = new DialogoAccion { XamlRoot = XamlRoot, RequestedTheme = ActualTheme,
             Title = "¿Borrar los archivos seleccionados?", Content = $"{conteo} · {Limpieza.Formato(elegidos.Sum(g => g.Bytes))}\n\n{alcance}\n\nSe eliminarán de forma permanente.",
-            PrimaryButtonText = "Borrar", CloseButtonText = "Cancelar", DefaultButton = ContentDialogButton.Close };
+            PrimaryButtonText = "Borrar", CloseButtonText = "Cancelar" };
         if (await dialogo.ShowAsync() != ContentDialogResult.Primary) return;
         string? resumen = null;
         await ejecutar("Limpieza de archivos", async token =>

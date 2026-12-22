@@ -62,7 +62,7 @@ public sealed partial class MainWindow
                 : "Defender analizará " + (carpeta ?? (accion == AccionDefender.Completo ? "todo el equipo. Puede tardar varias horas" : "las zonas más habituales de amenazas")) + ". Aplicará las acciones de protección configuradas en Windows.";
             if (accion == AccionDefender.SinConexion)
                 explicacion = "La PC se reiniciará para analizar amenazas fuera de Windows. Guardá tus documentos y cerrá las aplicaciones. Puede tardar unos 15 minutos y necesita el entorno de recuperación de Windows.\n\nSi BitLocker está protegido o no se puede comprobar, WinGer bloqueará esta acción. Revisá BitLocker y tu clave de recuperación antes de usar el análisis sin conexión. WinGer no suspende el cifrado.\n\nAl volver, consultá el historial en Seguridad de Windows.";
-            var dialogo = new ContentDialog { XamlRoot = Raiz.XamlRoot, Title = titulo, Content = explicacion + "\n\nWindows puede pedir permisos de administrador.", PrimaryButtonText = accion == AccionDefender.SinConexion ? "Reiniciar y analizar" : "Iniciar", CloseButtonText = "Cancelar", DefaultButton = ContentDialogButton.Close };
+            var dialogo = new DialogoAccion { XamlRoot = Raiz.XamlRoot, Title = titulo, Content = explicacion + "\n\nWindows puede pedir permisos de administrador.", PrimaryButtonText = accion == AccionDefender.SinConexion ? "Reiniciar y analizar" : "Iniciar", CloseButtonText = "Cancelar" };
             if (accion == AccionDefender.SinConexion)
             {
                 var contenido = new StackPanel { Spacing = 16 }; contenido.Children.Add(Texto(explicacion));

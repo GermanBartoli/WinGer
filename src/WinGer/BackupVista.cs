@@ -33,7 +33,7 @@ public sealed partial class MainWindow
             var selector = new FileOpenPicker(); selector.FileTypeFilter.Add(".json");
             WinRT.Interop.InitializeWithWindow.Initialize(selector, WinRT.Interop.WindowNative.GetWindowHandle(this));
             var archivo = await selector.PickSingleFileAsync(); if (archivo is null) return;
-            if (await new ContentDialog { XamlRoot = Raiz.XamlRoot, Title = "Importar backup", Content = "Se reemplazarán los ajustes, la caché y el historial actuales. Las credenciales se conservan. ¿Continuar?", PrimaryButtonText = "Importar", CloseButtonText = "Cancelar", DefaultButton = ContentDialogButton.Close }.ShowAsync() != ContentDialogResult.Primary) return;
+            if (await new DialogoAccion { XamlRoot = Raiz.XamlRoot, Title = "Importar backup", Content = "Se reemplazarán los ajustes, la caché y el historial actuales. Las credenciales se conservan. ¿Continuar?", PrimaryButtonText = "Importar", CloseButtonText = "Cancelar" }.ShowAsync() != ContentDialogResult.Primary) return;
             configuracion = almacen.ImportarBackup(archivo.Path);
             paquetes.Clear(); salidaVirus = ""; RestaurarCache(); virus.BorrarCache(); vtai?.BorrarCache(); AplicarTema(); MostrarConfiguracion();
             Modelo.Estado = "Backup importado correctamente.";

@@ -28,10 +28,10 @@ public sealed partial class MainWindow
                 try
                 {
                     if (!EsPaginaSubida(web.Navegador.Source)) throw new InvalidOperationException("Volvé a la página de subida de VirusTotal para seleccionar el archivo.");
-                    var confirmar = new ContentDialog { XamlRoot = ((FrameworkElement)web.Ventana.Content).XamlRoot,
+                    var confirmar = new DialogoAccion { XamlRoot = ((FrameworkElement)web.Ventana.Content).XamlRoot,
                         Title = "¿Compartir el instalador con VirusTotal?",
                         Content = $"{paquete.Nombre} · {paquete.Disponible}\nArchivo: {Path.GetFileName(ruta)}\nSHA-256: {hash}\nFirma: {firma}\n\nAl seleccionar este archivo, VirusTotal podrá recibirlo y compartirlo con terceros. El sitio puede pedir una confirmación adicional. No se instalará el programa.",
-                        PrimaryButtonText = "Compartir este instalador", CloseButtonText = "Cancelar", DefaultButton = ContentDialogButton.Close };
+                        PrimaryButtonText = "Compartir este instalador", CloseButtonText = "Cancelar" };
                     if (await confirmar.ShowAsync() != ContentDialogResult.Primary) return;
                     carga.Token.ThrowIfCancellationRequested();
                     if (!EsPaginaSubida(web.Navegador.Source)) throw new InvalidOperationException("La página cambió; no se compartió el archivo.");

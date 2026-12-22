@@ -162,10 +162,10 @@ public sealed partial class MainWindow
             Title = puedeContinuar ? "Advertencia de firma" : "No se pudo actualizar", Message = motivo });
         if (puedeContinuar) contenido.Children.Add(new TextBlock { Text = "Podés continuar con esta advertencia. El hash coincide y el informe no tiene detecciones, pero eso no garantiza seguridad. Windows mantiene sus comprobaciones al instalar paquetes MSIX.", TextWrapping = TextWrapping.Wrap });
         contenido.Children.Add(new Expander { Header = "Ver detalles técnicos", Content = new TextBlock { Text = paquete.Detalle, TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true } });
-        return await new ContentDialog { XamlRoot = Raiz.XamlRoot, Title = paquete.Nombre,
+        return await new DialogoAccion { XamlRoot = Raiz.XamlRoot, Title = paquete.Nombre,
             Content = new ScrollViewer { MaxHeight = 420, Content = contenido },
             PrimaryButtonText = puedeContinuar ? "Actualizar igualmente" : "",
-            CloseButtonText = puedeContinuar ? "Cancelar" : "Cerrar", DefaultButton = ContentDialogButton.Close }.ShowAsync() == ContentDialogResult.Primary;
+            CloseButtonText = puedeContinuar ? "Cancelar" : "Cerrar" }.ShowAsync() == ContentDialogResult.Primary;
     }
     private async void AnalizarPaquete(object sender, RoutedEventArgs e)
     {

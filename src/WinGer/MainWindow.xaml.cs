@@ -325,11 +325,11 @@ public sealed partial class MainWindow : Window
         if (Modelo.Ocupado) return;
         var archivo = await ElegirArchivo();
         if (archivo is null) return;
-        var dialogo = new ContentDialog
+        var dialogo = new DialogoAccion
         {
             XamlRoot = Raiz.XamlRoot, Title = "¿Compartir este archivo con VirusTotal?",
             Content = $"Archivo: {Path.GetFileName(archivo)}\n\nSu contenido se enviará a VirusTotal y puede compartirse con investigadores y terceros. No subas documentos privados ni credenciales.\n\nLa subida devuelve un ID; consultá después su resultado.",
-            PrimaryButtonText = "Subir archivo", CloseButtonText = "Cancelar", DefaultButton = ContentDialogButton.Close
+            PrimaryButtonText = "Subir archivo", CloseButtonText = "Cancelar"
         };
         if (await dialogo.ShowAsync() == ContentDialogResult.Primary)
             await EjecutarCli("Subida a VirusTotal", ["scan", "file", archivo, "--format", "json"]);
